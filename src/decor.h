@@ -245,7 +245,7 @@ public:
 	void	PlaySound(int sound, POINT pos); // hack
 	void	StopSound(int sound);
 	void	AdaptMotorVehicleSound(POINT pos);
-	void	VehicleSoundsPhase(int phase);
+	void	ChangePhase(int phase);
 
 	int		GetRegion();
 	void	SetRegion(int region);
@@ -315,20 +315,20 @@ public:
 
 	// DecDesign.cpp
 	POINT	ScreenPosToCelPos(POINT pos);
-	void	SetCelPosFromScreenPos(POINT pos);
+	void	SetCelHiliFromScreenPos(POINT pos);
 	void	SetFieldCC38AndStuff(int _foo, int _bar);
 	void	DeleteCel(POINT cel);
-	void	PlaceMenuItem(short *pCel, int *pTable, int lastIndex, BYTE flags, int currentIcon, BOOL bRand);
-	void	PlaceItemFromMenu1(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu2(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu3(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu4(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu5(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu6(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu7(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu8(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu9(POINT cel, int index, BYTE flags, int currentIcon);
-	void	PlaceItemFromMenu10(POINT cel, int index, BYTE flags, int currentIcon);
+	void	PlaceDecor(short *pCel, int *pTable, int *pLastIndex, int fwKeys, BOOL bMix, BOOL bRand);
+	void	PlaceDecor1(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor2(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor3(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor4(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor5(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor6(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor7(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor8(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor9(POINT cel, int index, int fwKeys, BOOL bMix);
+	void	PlaceDecor10(POINT cel, int index, int fwKeys, BOOL bMix);
 	char*	GetMissionTitle();
 	void	SetMissionTitle(char *str);
 

@@ -21,8 +21,8 @@
 #define _CD				FALSE	// if TRUE, require the game CD
 #define _BYE			!_EGAMES // if TRUE, show exit image (like _INTRO)
 #define _LEGACY			FALSE	// if TRUE, keep broken/quirky legacy code
-#define _DREAM			TRUE	// if TRUE, allow Dream blocks when loading levels
-#define _BASS			TRUE	// if TRUE, use BASS audio library instead of DirectMusic (wip)
+#define _DREAM_IN_SB2	TRUE	// if TRUE, allow Dream blocks in Speedy Blupi 2
+#define _BASS			TRUE	// if TRUE, use BASS audio library instead of DirectSound (wip)
 
 #define MAXGAMER		8
 #define MAXNETPLAYER	4
@@ -38,7 +38,7 @@
 #define MAXINDEX	   20
 #define MAXMESSAGEPERPACKET 5
 
-#define LXIMAGE			640		// dimensions de la feneÌ‚tre de jeu
+#define LXIMAGE			640		// dimensions de la fenêtre de jeu
 #define LYIMAGE			480
 
 #define POSDRAWX		0
@@ -65,10 +65,10 @@
 #define DIMJAUGEX		124		// dimensions de la jauge
 #define DIMJAUGEY		22
 
-#define DIMTEXTX		16		// dimensions max d'un caractÃ¨re
+#define DIMTEXTX		16		// dimensions max d'un caractère
 #define DIMTEXTY		16
 
-#define DIMLITTLEX		16		// dimensions max d'un petit caractÃ¨re
+#define DIMLITTLEX		16		// dimensions max d'un petit caractère
 #define DIMLITTLEY		12
 
 #define DIMDECORX		640
@@ -228,102 +228,13 @@ enum {
 #define ACTION_TAKEDYNAMITE 86
 #define ACTION_PUTDYNAMITE 87
 
-// SÃ©curitÃ©s :
+// Sécurités :
 
 enum {
 	SEC_SHIELD = 1,
 	SEC_POWER,
 	SEC_CLOUD,
 	SEC_HIDE
-};
-
-static char debugMobTypeNames[204][20] =
-{
-	"-",
-	"ascenseur",
-	"bombedown",
-	"bombeup",
-	"bulldozer",
-	"tresor",
-	"egg",
-	"goal",
-	"explo1",
-	"explo2",
-	"explo3",
-	"explo4",
-	"caisse",
-	"helico",
-	"plouf",
-	"blup",
-	"bombemove",
-	"poisson",
-	"tomates",
-	"jeep",
-	"oiseau",
-	"cle",
-	"door",
-	"balle",
-	"skate",
-	"shield",
-	"power",
-	"magictrack",
-	"tank",
-	"bullet",
-	"drink",
-	"charge",
-	"blupihelico",
-	"blupitank",
-	"glu",
-	"tiplouf",
-	"pollution",
-	"clear",
-	"electro",
-	"tresortrack",
-	"invert",
-	"invertstart",
-	"invertstop",
-	"?????? (43)",
-	"guepe",
-	"?????? (45)",
-	"over",
-	"ascenseur s",
-	"ascenseur si",
-	"cle1",
-	"cle2",
-	"cle3",
-	"bridge",
-	"tentacule",
-	"creature",
-	"dynamite",
-	"dynamite f",
-	"shieldtrack",
-	"hidetrack",
-	"","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","",
-	"explo5",
-	"explo6",
-	"explo7",
-	"explo8",
-	"explo9",
-	"explo10",
-	"bombefollow1",
-	"bombefollow2",
-	"sploutch1",
-	"sploutch2",
-	"sploutch3",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","","",
-	"","","","","","","","","",
-	"bombeperso1",
-	"bombeperso2",
-	"bombeperso3",
-	"bombeperso4"
 };
 
 // Types :
@@ -349,7 +260,7 @@ static char debugMobTypeNames[204][20] =
 #define TYPE_JEEP 19
 #define TYPE_OISEAU 20 // bird
 #define TYPE_CLE 21 // gold key
-#define TYPE_DOOR 22
+#define TYPE_DOOR 22 // opening door
 #define TYPE_BALLE 23 // glue ball
 #define TYPE_SKATE 24
 #define TYPE_SHIELD 25
@@ -853,6 +764,7 @@ enum {
 	IC_BT_TREASUREDOOR // Item: Numbered treasure door
 };
 
+// fabricated enum to describe object IDs
 
 namespace Object {
 	enum Object {
@@ -1313,15 +1225,15 @@ namespace Object {
 #define RECT(A,B,C,D) MAKE_RECT(A,B,C,D)
 #define POINT(X,Y) MAKE_POINT(X,Y)
 
-inline RECT MAKE_RECT (int left, int top, int right, int bottom)
+inline RECT MAKE_RECT(int left, int top, int right, int bottom)
 {
-	RECT r = {left, top, right, bottom};
+	RECT r = { left, top, right, bottom };
 	return r;
 };
 
-inline POINT MAKE_POINT (int x, int y)
+inline POINT MAKE_POINT(int x, int y)
 {
-	POINT p = {x, y};
+	POINT p = { x, y };
 	return p;
 };
 #else
@@ -1333,62 +1245,74 @@ inline POINT MAKE_POINT (int x, int y)
 
 POINT operator+(POINT p, const POINT& a)
 {
-	return POINT( a.x + p.x, a.y + p.y );
+	return POINT(a.x + p.x, a.y + p.y);
 }
 
 POINT operator-(POINT p, const POINT& a)
 {
-	return POINT( p.x - a.x, p.y - a.y );
+	return POINT(p.x - a.x, p.y - a.y);
 }
 
 POINT operator*(POINT p, const POINT& a)
 {
-	return POINT( a.x * p.x, a.y * p.y );
+	return POINT(a.x * p.x, a.y * p.y);
 }
 
 POINT operator/(POINT p, const POINT& a)
 {
-	return POINT( p.x / a.x, p.y / a.y );
+	return POINT(p.x / a.x, p.y / a.y);
 }
 
 POINT operator*(POINT p, const int& a)
 {
-	return POINT( p.x * a, p.y * a );
+	return POINT(p.x * a, p.y * a);
 }
 
 POINT operator/(POINT p, const int& a)
 {
-	return POINT( p.x / a, p.y / a );
+	return POINT(p.x / a, p.y / a);
 }
 
 POINT& operator+=(POINT& p, const POINT& a)
 {
-	return POINT( p.x += a.x, p.y += a.y );
+	p.x += a.x;
+	p.y += a.y;
+	return p;
 }
 
 POINT& operator-=(POINT& p, const POINT& a)
 {
-	return POINT( p.x -= a.x, p.y -= a.y );
+	p.x -= a.x;
+	p.y -= a.y;
+	return p;
 }
 
 POINT& operator*=(POINT& p, const POINT& a)
 {
-	return POINT( p.x *= a.x, p.y *= a.y );
+	p.x *= a.x;
+	p.y *= a.y;
+	return p;
 }
 
 POINT& operator/=(POINT& p, const POINT& a)
 {
-	return POINT( p.x /= a.x, p.y /= a.y );
+	p.x /= a.x;
+	p.y /= a.y;
+	return p;
 }
 
 POINT& operator*=(POINT& p, const int& a)
 {
-	return POINT( p.x *= a, p.y *= a );
+	p.x *= a;
+	p.y *= a;
+	return p;
 }
 
 POINT& operator/=(POINT& p, const int& a)
 {
-	return POINT( p.x /= a, p.y /= a );
+	p.x /= a;
+	p.y /= a;
+	return p;
 }
 
 bool operator!=(POINT a, const POINT& b)

@@ -1,14 +1,14 @@
-/***********************************************
- * Sound related stuff, I dunno
-************************************************/
-
-#ifndef WAVE_H
-#define WAVE_H
+/***************************************************************************
+ *
+ *  Copyright (C) 1996 Microsoft Corporation. All Rights Reserved.
+ *
+ *  File:       wave.h
+ *  Content:    DirectSound WAV routines include file
+ *
+ ***************************************************************************/
 
 #include <dsound.h>
 
 void LoadWave(HINSTANCE hinst, int ResourceID,
-              LPDIRECTSOUND lpds,
-              LPDIRECTSOUNDBUFFER &lpDSB);
-
-#endif
+	LPDIRECTSOUND lpds,
+	LPDIRECTSOUNDBUFFER& lpDSB);

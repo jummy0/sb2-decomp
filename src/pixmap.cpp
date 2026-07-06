@@ -64,13 +64,13 @@ CPixmap::~CPixmap()
 {
 	int		i;
 
-    if ( m_lpDD != NULL )
-    {
-        if ( m_lpDDSPrimary != NULL )
-        {
-            m_lpDDSPrimary->Release();
-            m_lpDDSPrimary = NULL;
-        }
+	if ( m_lpDD != NULL )
+	{
+		if ( m_lpDDSPrimary != NULL )
+		{
+			m_lpDDSPrimary->Release();
+			m_lpDDSPrimary = NULL;
+		}
 
 		if ( m_lpDDSBack != NULL )
 		{
@@ -84,11 +84,11 @@ CPixmap::~CPixmap()
 			m_lpDDSMouse = NULL;
 		}
 
-        if ( m_lpDDPal != NULL )
-        {
-            m_lpDDPal->Release();
-            m_lpDDPal = NULL;
-        }
+		if ( m_lpDDPal != NULL )
+		{
+			m_lpDDPal->Release();
+			m_lpDDPal = NULL;
+		}
 
 		for ( i=0 ; i<MAXIMAGE ; i++ )
 		{
@@ -105,9 +105,9 @@ CPixmap::~CPixmap()
 			m_lpClipper = NULL;
 		}
 
-        m_lpDD->Release();
-        m_lpDD = NULL;
-    }
+		m_lpDD->Release();
+		m_lpDD = NULL;
+	}
 }
 
 
@@ -118,7 +118,7 @@ void CPixmap::SetDebug(BOOL bDebug)
 }
 
 
-// Crï¿½e l'objet DirectDraw principal.
+// Crée l'objet DirectDraw principal.
 // Retourne FALSE en cas d'erreur.
 
 BOOL CPixmap::Create(HWND hwnd, POINT dim,
@@ -158,7 +158,7 @@ BOOL CPixmap::Create(HWND hwnd, POINT dim,
 
 	if ( m_mouseType == MOUSETYPEGRA )
 	{
-		// Cache dï¿½finitivement la vilaine souris Windows.
+		// Cache définitivement la vilaine souris Windows.
 		ShowCursor(FALSE);
 
 		pos = m_mousePos;
@@ -172,29 +172,29 @@ BOOL CPixmap::Create(HWND hwnd, POINT dim,
 	m_clipRect.bottom = dim.y;
 
 	// Create the main DirectDraw object
-    ddrval = DirectDrawCreate(NULL, &m_lpDD, NULL);
-    if ( ddrval != DD_OK )
-    {
+	ddrval = DirectDrawCreate(NULL, &m_lpDD, NULL);
+	if ( ddrval != DD_OK )
+	{
 		OutputDebug("Fatal error: DirectDrawCreate\n");
-        return FALSE;
-    }
+		return FALSE;
+	}
 
-    // Get exclusive mode.
+	// Get exclusive mode.
 	if ( m_bFullScreen )
 	{
 		ddrval = m_lpDD->SetCooperativeLevel(hwnd, DDSCL_EXCLUSIVE|DDSCL_FULLSCREEN);
 	}
 	else
 	{
-	    ddrval = m_lpDD->SetCooperativeLevel(hwnd, DDSCL_NORMAL);
+		ddrval = m_lpDD->SetCooperativeLevel(hwnd, DDSCL_NORMAL);
 	}
-    if ( ddrval != DD_OK )
-    {
+	if ( ddrval != DD_OK )
+	{
 		OutputDebug("Fatal error: SetCooperativeLevel\n");
-        return FALSE;
-    }
+		return FALSE;
+	}
 
-    // Set the video mode to 640x480x8.
+	// Set the video mode to 640x480x8.
 	if ( m_bFullScreen != FALSE)
 	{
 		if ((bTrueColor != 0) || (colorMode = 8, bTrueColorDecor != FALSE))
@@ -210,19 +210,19 @@ BOOL CPixmap::Create(HWND hwnd, POINT dim,
 		}
 	}
 
-    // Create the primary surface with 1 back buffer.
+	// Create the primary surface with 1 back buffer.
 	ZeroMemory(&ddsd, sizeof(ddsd));
-    ddsd.dwSize         = sizeof(ddsd);
-    ddsd.dwFlags        = DDSD_CAPS;
+	ddsd.dwSize         = sizeof(ddsd);
+	ddsd.dwFlags        = DDSD_CAPS;
 	ddsd.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
 
-    ddrval = m_lpDD->CreateSurface(&ddsd, &m_lpDDSPrimary, NULL);
-    if ( ddrval != DD_OK )
-    {
+	ddrval = m_lpDD->CreateSurface(&ddsd, &m_lpDDSPrimary, NULL);
+	if ( ddrval != DD_OK )
+	{
 		TraceErrorDD(ddrval, "pixmap", 0);
 		OutputDebug("Fatal error: CreateSurface\n");
-        return FALSE;
-    }
+		return FALSE;
+	}
 	
 	// Create the back buffer.
 	ZeroMemory(&ddsd, sizeof(ddsd));
@@ -286,12 +286,12 @@ BOOL CPixmap::Create(HWND hwnd, POINT dim,
 			OutputDebug("Can't attach clipper to primary surface\n");
 			return FALSE;
 		}
-    }
+	}
 
-    return TRUE;
+	return TRUE;
 }
 
-// Libï¿½re les bitmaps.
+// Libére les bitmaps.
 
 BOOL CPixmap::Flush()
 {
@@ -410,15 +410,15 @@ void CPixmap::QuickIcon(int channel, int rank, POINT pos)
 }
 
 
-// Initialise la palette systï¿½me.
+// Initialise la palette système.
 
 BOOL CPixmap::InitSysPalette()
 {
-    HDC			hdc;
+	HDC			hdc;
 	int			caps;
 
-    hdc = CreateCompatibleDC(NULL);
-    if ( hdc == NULL )  return FALSE;
+	hdc = CreateCompatibleDC(NULL);
+	if ( hdc == NULL )  return FALSE;
 
 	if ( !m_bFullScreen )
 	{
@@ -428,7 +428,7 @@ BOOL CPixmap::InitSysPalette()
 	}
 
 	GetSystemPaletteEntries(hdc, 0, 256, m_sysPal);
-    DeleteDC(hdc);
+	DeleteDC(hdc);
 	return TRUE;
 }
 
@@ -445,6 +445,11 @@ BOOL CPixmap::GetTrueColorDecor()
 void CPixmap::SetBenchmarkSuccess(BOOL bSuccess)
 {
 	m_bBenchmarkSuccess = bSuccess;
+}
+
+BOOL CPixmap::GetBenchmarkSuccess()
+{
+	return m_bBenchmarkSuccess;
 }
 
 void CPixmap::SetTrueColorBack(BOOL bTrueColor)
@@ -482,7 +487,7 @@ BOOL CPixmap::IsPalette()
 
 void CPixmap::Fill(RECT rect, COLORREF color)
 {
-	// ï¿½ faire si nï¿½cessaire ...
+	// à faire si nécessaire ...
 }
 
 
@@ -533,7 +538,7 @@ HRESULT CPixmap::BltFast(int chDst, int channel,
 						 POINT dst, RECT rcRect, int mode)
 {
 	DWORD		dwTrans;
-    HRESULT		ddrval;
+	HRESULT		ddrval;
 	int			limit;
 
 	if ( mode == 0 )  dwTrans = DDBLTFAST_SRCCOLORKEY;
@@ -564,8 +569,8 @@ HRESULT CPixmap::BltFast(int chDst, int channel,
 	if ( rcRect.left >= rcRect.right ||
 		 rcRect.top  >= rcRect.bottom )  return DD_OK;
 
-    while( TRUE )
-    {
+	while( TRUE )
+	{
 		if ( chDst < 0 )
 		{
 			ddrval = m_lpDDSBack->BltFast(dst.x, dst.y,
@@ -578,16 +583,16 @@ HRESULT CPixmap::BltFast(int chDst, int channel,
 										  m_lpDDSurface[channel],
 										  &rcRect, dwTrans);
 		}
-        if ( ddrval == DD_OK )  break;
-        
-        if ( ddrval == DDERR_SURFACELOST )
-        {
-            ddrval = RestoreAll();
-            if ( ddrval != DD_OK )  break;
-        }
+		if ( ddrval == DD_OK )  break;
+		
+		if ( ddrval == DDERR_SURFACELOST )
+		{
+			ddrval = RestoreAll();
+			if ( ddrval != DD_OK )  break;
+		}
 
-        if ( ddrval != DDERR_WASSTILLDRAWING )  break;
-    }
+		if ( ddrval != DDERR_WASSTILLDRAWING )  break;
+	}
 
 	return ddrval;
 }
@@ -599,26 +604,26 @@ HRESULT CPixmap::BltFast(LPDIRECTDRAWSURFACE lpDD,
 						 int channel, POINT dst, RECT rcRect, int mode)
 {
 	DWORD		dwTrans;
-    HRESULT		ddrval;
+	HRESULT		ddrval;
 
 	if ( mode == 0 )  dwTrans = DDBLTFAST_SRCCOLORKEY;
 	else              dwTrans = DDBLTFAST_NOCOLORKEY;
 
-    while( TRUE )
-    {
+	while( TRUE )
+	{
 		ddrval = lpDD->BltFast(dst.x, dst.y,
 							   m_lpDDSurface[channel],
 							   &rcRect, dwTrans);
-        if ( ddrval == DD_OK )  break;
-        
-        if ( ddrval == DDERR_SURFACELOST )
-        {
-            ddrval = RestoreAll();
-            if ( ddrval != DD_OK )  break;
-        }
+		if ( ddrval == DD_OK )  break;
+		
+		if ( ddrval == DDERR_SURFACELOST )
+		{
+			ddrval = RestoreAll();
+			if ( ddrval != DD_OK )  break;
+		}
 
-        if ( ddrval != DDERR_WASSTILLDRAWING )  break;
-    }
+		if ( ddrval != DDERR_WASSTILLDRAWING )  break;
+	}
 
 	return ddrval;
 }
@@ -646,11 +651,11 @@ BOOL CPixmap::DrawMap(int channel, RECT src, RECT dest)
 
 BOOL CPixmap::SavePalette()
 {
-    HRESULT     ddrval;
+	HRESULT     ddrval;
 
 	if ( m_lpDDPal == NULL )  return FALSE;
 
-    ddrval = m_lpDDPal->GetEntries(0, 0, 256, m_pal);
+	ddrval = m_lpDDPal->GetEntries(0, 0, 256, m_pal);
 
 	if ( ddrval != DD_OK )  return FALSE;
 	return TRUE;
@@ -660,19 +665,19 @@ BOOL CPixmap::SavePalette()
 
 BOOL CPixmap::RestorePalette()
 {
-    HRESULT     ddrval;
+	HRESULT     ddrval;
 
-    ddrval = m_lpDDPal->SetEntries(0, 0, 256, m_pal);
+	ddrval = m_lpDDPal->SetEntries(0, 0, 256, m_pal);
 
 	if ( ddrval != DD_OK )  return FALSE;
 	return TRUE;
 }
 
 // Cherche une couleur dans la palette principale.
-// En mode plein ï¿½cran, il faut chercher dans la palette
+// En mode plein écran, il faut chercher dans la palette
 // correspondant aux images (obtenue avec SavePalette),
-// alors qu'en mode fenï¿½tre, il faut chercher dans la
-// palette systï¿½me (obtenue avec InitSysPalette) !!!
+// alors qu'en mode fenêtre, il faut chercher dans la
+// palette système (obtenue avec InitSysPalette) !!!
 
 int CPixmap::SearchColor(int red, int green, int blue)
 {
@@ -744,13 +749,13 @@ int CPixmap::SearchColor(int red, int green, int blue)
 }
 
 
-// Cache une image contenant des icï¿½nes.
+// Cache une image contenant des icônes.
 
 /*
 BOOL CPixmap::Cache(int channel, char *pFilename, POINT totalDim, POINT iconDim,
 					BOOL bUsePalette)
 {
-    HRESULT     ddrval;
+	HRESULT     ddrval;
 
 	if ( channel < 0 || channel >= MAXIMAGE )  return FALSE;
 
@@ -759,7 +764,7 @@ BOOL CPixmap::Cache(int channel, char *pFilename, POINT totalDim, POINT iconDim,
 		Flush(channel);
 	}
 
-    // Create and set the palette.
+	// Create and set the palette.
 	if ( bUsePalette )
 	{
 		if ( m_bDebug )  OutputDebug("Use palette\n");
@@ -784,18 +789,18 @@ BOOL CPixmap::Cache(int channel, char *pFilename, POINT totalDim, POINT iconDim,
 		}
 	}
 
-    // Create the offscreen surface, by loading our bitmap.
-    m_lpDDSurface[channel] = DDLoadBitmap(m_lpDD, pFilename, 0, 0);
+	// Create the offscreen surface, by loading our bitmap.
+	m_lpDDSurface[channel] = DDLoadBitmap(m_lpDD, pFilename, 0, 0);
 
-    if ( m_lpDDSurface[channel] == NULL )
-    {
+	if ( m_lpDDSurface[channel] == NULL )
+	{
 		OutputDebug("Fatal error: DDLoadBitmap\n");
-        return FALSE;
-    }
+		return FALSE;
+	}
 
-    // Set the color key to white
+	// Set the color key to white
 	if ( m_bDebug )  OutputDebug("DDSetColorKey\n");
-    DDSetColorKey(m_lpDDSurface[channel], RGB(255,255,255));  // blanc
+	DDSetColorKey(m_lpDDSurface[channel], RGB(255,255,255));  // blanc
 	
 	strcpy(m_filename[channel], pFilename);
 
@@ -877,17 +882,17 @@ BOOL CPixmap::Cache(int channel, HBITMAP hbm, POINT totalDim)
 		Flush(channel);
 	}
 
-    // Create the offscreen surface, by loading our bitmap.
-    m_lpDDSurface[channel] = DDConnectBitmap(m_lpDD, hbm);
+	// Create the offscreen surface, by loading our bitmap.
+	m_lpDDSurface[channel] = DDConnectBitmap(m_lpDD, hbm);
 
-    if ( m_lpDDSurface[channel] == NULL )
-    {
+	if ( m_lpDDSurface[channel] == NULL )
+	{
 		OutputDebug("Fatal error: DDLoadBitmap\n");
-        return FALSE;
-    }
+		return FALSE;
+	}
 
-    // Set the color key to white
-    DDSetColorKey(m_lpDDSurface[channel], RGB(255,255,255));  // blanc
+	// Set the color key to white
+	DDSetColorKey(m_lpDDSurface[channel], RGB(255,255,255));  // blanc
 	
 	m_totalDim[channel] = totalDim;
 	m_iconDim[channel]  = totalDim;
@@ -1168,32 +1173,32 @@ void CPixmap::Flush(int channel)
 	m_lpDDSurface[channel]= NULL;
 }
 
-// Dï¿½finition de la couleur transparente.
+// Définition de la couleur transparente.
 
 void CPixmap::SetTransparent(int channel, COLORREF color)
 {
 	if ( channel < 0 || channel >= MAXIMAGE )  return;
 	if (  m_lpDDSurface[channel] == NULL )     return;
 
-    DDSetColorKey(m_lpDDSurface[channel], color);
+	DDSetColorKey(m_lpDDSurface[channel], color);
 	m_colorSurface[2*channel+0] = color;
 	m_colorSurface[2*channel+1] = color;
 }
 
-// Dï¿½finition de la couleur transparente.
+// Définition de la couleur transparente.
 
 void CPixmap::SetTransparent2(int channel, COLORREF color1, COLORREF color2)
 {
 	if ( channel < 0 || channel >= MAXIMAGE )  return;
 	if (  m_lpDDSurface[channel] == NULL )     return;
 
-    DDSetColorKey2(m_lpDDSurface[channel], color1, color2);
+	DDSetColorKey2(m_lpDDSurface[channel], color1, color2);
 	m_colorSurface[2*channel+0] = color1;
 	m_colorSurface[2*channel+1] = color2;
 }
 
 
-// Modifie la rï¿½gion de clipping.
+// Modifie la région de clipping.
 
 void CPixmap::SetClipping(RECT clip)
 {
@@ -1203,7 +1208,7 @@ void CPixmap::SetClipping(RECT clip)
 	m_clipRect.bottom = clip.bottom;
 }
 
-// Retourne la rï¿½gion de clipping.
+// Retourne la région de clipping.
 
 RECT CPixmap::GetClipping()
 {
@@ -1211,8 +1216,8 @@ RECT CPixmap::GetClipping()
 }
 
 
-// Teste si un point fait partie d'une icï¿½ne.
-//Rough rewritten code, might need improvement
+// Teste si un point fait partie d'une icône.
+//decomp: Rough rewritten code, might need improvement
 
 
 
@@ -1382,7 +1387,7 @@ BOOL CPixmap::DrawIconPart(int chDst, int channel, int rank, POINT pos,
 	return TRUE;
 }
 
-// Dessine une partie d'image n'importe oï¿½.
+// Dessine une partie d'image n'importe où.
 // Les modes sont 0=transparent, 1=opaque.
 
 BOOL CPixmap::DrawPart(int chDst, int channel, POINT dest, RECT rect,
@@ -1432,7 +1437,7 @@ BOOL CPixmap::DrawImage(int chDst, int channel, RECT rect, int mode)
 }
 
 
-// Construit une icï¿½ne en utilisant un masque.
+// Construit une icône en utilisant un masque.
 
 BOOL CPixmap::BuildIconMask(int channelMask, int rankMask,
 							int channel, int rankSrc, int rankDst)
@@ -1482,7 +1487,7 @@ BOOL CPixmap::BuildIconMask(int channelMask, int rankMask,
 }
 
 
-// Affiche le pixmap ï¿½ l'ï¿½cran.
+// Affiche le pixmap à l'écran.
 // Retourne FALSE en cas d'erreur.
 
 BOOL CPixmap::Display()
@@ -1511,10 +1516,10 @@ BOOL CPixmap::Display()
 					DDBLT_WAIT,
 					&m_DDbltfx
 				);
-    if ( ddrval == DDERR_SURFACELOST )
-    {
-        ddrval = RestoreAll();
-    }
+	if ( ddrval == DDERR_SURFACELOST )
+	{
+		ddrval = RestoreAll();
+	}
 	if ( ddrval != DD_OK )  return FALSE;
 	return TRUE;
 }
@@ -1577,7 +1582,7 @@ void CPixmap::MouseShow(BOOL bShow)
 	m_bMouseShow = bShow;
 }
 
-// Met ï¿½ jour le dessin de la souris.
+// Met à jour le dessin de la souris.
 
 void CPixmap::MouseUpdate()
 {
@@ -1599,7 +1604,7 @@ void CPixmap::MouseUpdate()
 	newRect.right  = newRect.left + DIMBLUPIX;
 	newRect.bottom = newRect.top  + DIMBLUPIY;
 
-	MouseBackRestore();  // enlï¿½ve la souris dans m_lpDDSBack
+	MouseBackRestore();  // enlève la souris dans m_lpDDSBack
 	MouseBackDraw();     // dessine la souris dans m_lpDDSBack
 
 	if ( m_bBackDisplayed )
@@ -1617,9 +1622,9 @@ void CPixmap::MouseUpdate()
 	}
 }
 
-// Dessine rapidement la souris dans l'ï¿½cran.
+// Dessine rapidement la souris dans l'écran.
 // Il s'agit en fait de dessiner un petit morceau rectangulaire
-// de m_lpDDSBack dans l'ï¿½cran.
+// de m_lpDDSBack dans l'écran.
 
 BOOL CPixmap::MouseQuickDraw(RECT rect)
 {
@@ -1645,10 +1650,10 @@ BOOL CPixmap::MouseQuickDraw(RECT rect)
 					DDBLT_WAIT,
 					&m_DDbltfx
 				);
-    if ( ddrval == DDERR_SURFACELOST )
-    {
-        ddrval = RestoreAll();
-    }
+	if ( ddrval == DDERR_SURFACELOST )
+	{
+		ddrval = RestoreAll();
+	}
 	if ( ddrval != DD_OK )  return FALSE;
 	return TRUE;
 }
@@ -1660,12 +1665,12 @@ void CPixmap::MouseInvalidate()
 	m_bMouseBack = FALSE;
 }
 
-// Enlï¿½ve la souris dans m_lpDDSBack.
+// Enlève la souris dans m_lpDDSBack.
 
 void CPixmap::MouseBackClear()
 {
 	if ( m_mouseType != MOUSETYPEGRA || m_mouseSprite == SPRITE_DISABLE)  return;
-	MouseBackRestore();  // enlï¿½ve la souris dans m_lpDDSBack
+	MouseBackRestore();  // enlève la souris dans m_lpDDSBack
 }
 
 // Dessine la souris dans m_lpDDSBack.
@@ -1714,7 +1719,7 @@ void CPixmap::MouseBackDraw()
 
 void CPixmap::MouseBackSave()
 {
-    HRESULT		ddrval;
+	HRESULT		ddrval;
 	POINT		dst;
 	RECT		rcRect;
 
@@ -1754,21 +1759,21 @@ void CPixmap::MouseBackSave()
 		rcRect.bottom = LYIMAGE;
 	}
 
-    while( TRUE )
-    {
+	while( TRUE )
+	{
 		ddrval = m_lpDDSMouse->BltFast(dst.x, dst.y,
 									   m_lpDDSBack,
 									   &rcRect, DDBLTFAST_NOCOLORKEY);
-        if ( ddrval == DD_OK )  break;
-        
-        if ( ddrval == DDERR_SURFACELOST )
-        {
-            ddrval = RestoreAll();
-            if ( ddrval != DD_OK )  break;
-        }
+		if ( ddrval == DD_OK )  break;
+		
+		if ( ddrval == DDERR_SURFACELOST )
+		{
+			ddrval = RestoreAll();
+			if ( ddrval != DD_OK )  break;
+		}
 
-        if ( ddrval != DDERR_WASSTILLDRAWING )  break;
-    }
+		if ( ddrval != DDERR_WASSTILLDRAWING )  break;
+	}
 }
 
 // Restitue le fond sous la souris.
@@ -1776,7 +1781,7 @@ void CPixmap::MouseBackSave()
 
 void CPixmap::MouseBackRestore()
 {
-    HRESULT		ddrval;
+	HRESULT		ddrval;
 	POINT		dst;
 	RECT		rcRect;
 
@@ -1810,21 +1815,21 @@ void CPixmap::MouseBackRestore()
 		rcRect.bottom -= (dst.y+ rcRect.top - rcRect.bottom)-LYIMAGE;
 	}
 
-    while( TRUE )
-    {
+	while( TRUE )
+	{
 		ddrval = m_lpDDSBack->BltFast(dst.x, dst.y,
 									  m_lpDDSMouse,
 									  &rcRect, DDBLTFAST_NOCOLORKEY);
-        if ( ddrval == DD_OK )  break;
-        
-        if ( ddrval == DDERR_SURFACELOST )
-        {
-            ddrval = RestoreAll();
-            if ( ddrval != DD_OK )  break;
-        }
+		if ( ddrval == DD_OK )  break;
+		
+		if ( ddrval == DDERR_SURFACELOST )
+		{
+			ddrval = RestoreAll();
+			if ( ddrval != DD_OK )  break;
+		}
 
-        if ( ddrval != DDERR_WASSTILLDRAWING )  break;
-    }
+		if ( ddrval != DDERR_WASSTILLDRAWING )  break;
+	}
 }
 
 // Affiche le contenu de m_lpDDSMouse dans le
@@ -1857,10 +1862,10 @@ void CPixmap::MouseBackDebug()
 					DDBLT_WAIT,
 					&m_DDbltfx
 				);
-    if ( ddrval == DDERR_SURFACELOST )
-    {
-        ddrval = RestoreAll();
-    }
+	if ( ddrval == DDERR_SURFACELOST )
+	{
+		ddrval = RestoreAll();
+	}
 }
 
 // Retourne le rectangle correspondant au sprite

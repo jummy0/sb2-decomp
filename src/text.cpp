@@ -11,7 +11,7 @@
 
 /////////////////////////////////////////////////////////////////////////////
 
-// Retourne l'offset pour un caractï¿½re donnï¿½.
+// Retourne l'offset pour un caractère donné.
 
 int GetOffset(char c)
 {
@@ -30,12 +30,12 @@ int GetOffset(char c)
 			return 15+i;
 		}
 	}
-	if ( c<0 || c>128 )  return 1;  // carrï¿½
+	if ( c<0 || c>128 )  return 1;  // carré
 
 	return c;
 }
 
-// Retourne la longueur d'un caractï¿½re.
+// Retourne la longueur d'un caractère.
 
 int GetCharWidth(char c, int font)
 {
@@ -72,35 +72,6 @@ int GetCharWidth(char c, int font)
 		return table_width[GetOffset(c)]-1;
 	}
 }
-
-// Affiche un texte.
-/*
-void DrawText(CPixmap *pPixmap, POINT pos, char *pText, int font)
-{
-	int		rank;
-
-	if ( font == FONTLITTLE )
-	{
-		while ( *pText != 0 )
-		{
-			rank = GetOffset(*pText);
-			pPixmap->DrawIcon(-1, CHLITTLE, rank, pos);
-
-			pos.x += GetCharWidth(*pText++, font);
-		}
-	}
-	else
-	{
-		while ( *pText != 0 )
-		{
-			rank = GetOffset(*pText);
-			rank += 128*font;
-			pPixmap->DrawIcon(-1, CHTEXT, rank, pos);
-
-			pos.x += GetCharWidth(*pText++, font);
-		}
-	}
-}*/
 
 void DrawText(CPixmap* pPixmap, POINT pos, char *pText, int font)
 {
@@ -149,87 +120,8 @@ void DrawCharSingle(CPixmap* pPixmap, POINT pos, int rank, int font)
 	pPixmap->DrawIcon(-1, CHTEXT, (int)(rank + font * 128), pos, 0, FALSE);
 }
 
-// Affiche un texte penchï¿½.
-
-void DrawTextPente(CPixmap *pPixmap, POINT pos, char *pText,
-				   int pente, int font)
-{
-	int		rank, lg, rel, start;
-
-	start = pos.y;
-	rel = 0;
-	while ( *pText != 0 )
-	{
-		rank = GetOffset(*pText);
-		rank += 128*font;
-		pPixmap->DrawIcon(-1, CHTEXT, rank, pos);
-
-		lg = GetCharWidth(*pText++, font);
-		rel += lg;
-		pos.x += lg;
-		pos.y = start + rel/pente;
-	}
-}
-
-// Affiche un pavï¿½ de texte.
-// Une ligne vide est affichï¿½e avec un demi interligne !
-// Si part != -1, n'affiche que les lignes qui commencent
-// par "n|", avec n=part.
-
-void DrawTextRect(CPixmap *pPixmap, POINT pos, char *pText,
-				  int pente, int font, int part)
-{
-	char		text[100];
-	char*		pDest;
-	int			itl;
-
-	if ( font == FONTLITTLE )  itl = DIMLITTLEY;
-	else                       itl = DIMTEXTY;
-
-	while ( *pText != 0 )
-	{
-		pDest = text;
-		while ( *pText != 0 && *pText != '\r' && *pText != '\n' )
-		{
-			*pDest++ = *pText++;
-		}
-		*pDest = 0;
-		if ( *pText == '\r' )  pText ++;  // saute '\r'
-		if ( *pText == '\n' )  pText ++;  // saute '\n'
-
-		pDest = text;
-		if ( text[0] != 0 && text[1] == '|' )  // commence par "n|" ?
-		{
-			if ( part != -1 && part != text[0]-'0' )  continue;
-			pDest += 2;  // saute "n|"
-		}
-		else
-		{
-			if ( part != -1 )  continue;
-		}
-
-		if ( pente == 0 )
-		{
-			DrawText(pPixmap, pos, pDest, font);
-		}
-		else
-		{
-			DrawTextPente(pPixmap, pos, pDest, pente, font);
-		}
-
-		if ( pDest[0] == 0 )  // ligne vide ?
-		{
-			pos.y += itl/2;  // descend de 1/2 ligne
-		}
-		else
-		{
-			pos.y += itl;  // passe ï¿½ la ligne suivante
-		}
-	}
-}
-
-// Affiche un texte centrï¿½ pouvant ï¿½ventuellement
-// contenir plusieurs lignes sï¿½parï¿½es par des '\n'.
+// Affiche un texte centré pouvant éventuellement
+// contenir plusieurs lignes séparées par des '\n'.
 
 void DrawTextCenter(CPixmap *pPixmap, POINT pos, char *pText, int font)
 {
@@ -263,7 +155,7 @@ void DrawTextCenter(CPixmap *pPixmap, POINT pos, char *pText, int font)
 		}
 		else
 		{
-			pos.y += itl;  // passe ï¿½ la ligne suivante
+			pos.y += itl;  // passe à la ligne suivante
 		}
 	}
 }
@@ -308,7 +200,7 @@ int GetTextHeight(char *pText, int font, int part)
 		}
 		else
 		{
-			h += itl;  // passe ï¿½ la ligne suivante
+			h += itl;  // passe à la ligne suivante
 		}
 	}
 

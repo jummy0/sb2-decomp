@@ -1,5 +1,6 @@
 // sound.cpp
 //
+
 #include "def.h"
 
 #if _BASS && !_LEGACY
@@ -89,21 +90,6 @@ BOOL CSound::CreateSoundBuffer(int dwBuf, DWORD dwBufSize, DWORD dwFreq, DWORD d
 		return TRUE;
 }
 
-// I dunno what the fuck this does.
-/*
-BOOL CSound::ErrorSomething()
-{
-if (m_lpDS ||
-m_lpDSB != 0)
-{
-m_lpDS, m_lpDSB->TraceErrorDS;
-return FALSE;
-}
-return TRUE;
-}
-*/
-
-
 // Reads in data from a wave file.
 
 BOOL CSound::ReadData(LPDIRECTSOUNDBUFFER lpDSB, FILE* pFile, DWORD dwSize, DWORD dwPos)
@@ -163,7 +149,7 @@ BOOL CSound::ReadData(LPDIRECTSOUNDBUFFER lpDSB, FILE* pFile, DWORD dwSize, DWOR
 
 // Creates a DirectSound buffer from a wave file.
 
-BOOL CSound::CreateBufferFromWaveFile(int dwBuf, char *pFileName)
+BOOL CSound::CreateBufferFromWaveFile(int dwBuf, char* pFileName)
 {
 	// Open the wave file       
 	FILE* pFile = fopen(pFileName, "rb");
@@ -287,12 +273,12 @@ CSound::CSound()
 
 	m_lpDS = NULL;
 
-	for (i = 0; i<MAXSOUND; i++)
+	for (i = 0; i < MAXSOUND; i++)
 	{
 		m_lpDSB[i] = NULL;
 	}
 
-	for (i = 0; i<MAXBLUPI; i++)
+	for (i = 0; i < MAXBLUPI; i++)
 	{
 		m_channelBlupi[i] = -1;
 	}
@@ -309,7 +295,7 @@ CSound::~CSound()
 		InitMidiVolume(15);  // remet un volume moyen !
 	}
 
-	for (i = 0; i<MAXSOUND; i++)
+	for (i = 0; i < MAXSOUND; i++)
 	{
 		if (m_lpDSB[i] != NULL)
 		{
@@ -344,7 +330,7 @@ BOOL CSound::Create(HWND hWnd)
 }
 
 
-// Retourne l'ï¿½tat de DirectSound.
+// Retourne l'état de DirectSound.
 
 BOOL CSound::GetEnable()
 {
@@ -352,7 +338,7 @@ BOOL CSound::GetEnable()
 }
 
 
-// Enclenche ou dï¿½clenche le son.
+// Enclenche ou déclenche le son.
 
 void CSound::SetState(BOOL bState)
 {
@@ -394,7 +380,7 @@ void CSound::CacheAll()
 
 	if (!m_bEnable)  return;
 
-	for (i = 0; i<MAXSOUND; i++)
+	for (i = 0; i < MAXSOUND; i++)
 	{
 		sprintf(name, "sound\\sound%.3d.blp", i);
 		if (!Cache(i, name))  break;
@@ -403,7 +389,7 @@ void CSound::CacheAll()
 
 // Charge un fichier son (.wav).
 
-BOOL CSound::Cache(int channel, char *pFilename)
+BOOL CSound::Cache(int channel, char* pFilename)
 {
 	if (!m_bEnable)  return FALSE;
 	if (channel < 0 || channel >= MAXSOUND)  return FALSE;
@@ -416,7 +402,7 @@ BOOL CSound::Cache(int channel, char *pFilename)
 	return CreateBufferFromWaveFile(channel, pFilename);
 }
 
-// Dï¿½charge un son.
+// Décharge un son.
 
 void CSound::Flush(int channel)
 {
@@ -440,7 +426,7 @@ BOOL CSound::Play(int channel, int volume, int pan)
 	if (!m_bEnable)  return TRUE;
 	if (!m_bState || m_audioVolume == 0)  return TRUE;
 
-	volume -= (MAXVOLUME - m_audioVolume)*((10000 / 4) / MAXVOLUME);
+	volume -= (MAXVOLUME - m_audioVolume) * ((10000 / 4) / MAXVOLUME);
 
 	//?	if ( volume == -10000 )  return TRUE;
 	if (volume <= -10000 / 4)  return TRUE;
@@ -473,7 +459,7 @@ BOOL CSound::StopSound(int channel)
 
 // Fait entendre un son dans une image.
 // Si rank != -1, il indique le rang du blupi dont il faudra
-// ï¿½ventuellement stopper le dernier son en cours !
+// éventuellement stopper le dernier son en cours !
 
 BOOL CSound::PlayImage(int channel, POINT pos, int rank)
 {
@@ -484,7 +470,7 @@ BOOL CSound::PlayImage(int channel, POINT pos, int rank)
 		stopCh = m_channelBlupi[rank];
 		if (stopCh >= 0 && m_lpDSB[stopCh] != NULL)
 		{
-			m_lpDSB[stopCh]->Stop();  // stoppe le son prï¿½cï¿½dent
+			m_lpDSB[stopCh]->Stop();  // stoppe le son précédent
 			m_lpDSB[stopCh]->SetCurrentPosition(0);
 		}
 
@@ -616,7 +602,7 @@ BOOL CSound::IsPlayingMusic()
 	return (m_music != 0);
 }
 
-// Adapte le volume de la musique en cours, si nï¿½cessaire.
+// Adapte le volume de la musique en cours, si nécessaire.
 
 void CSound::AdaptVolumeMusic()
 {
@@ -628,7 +614,7 @@ void CSound::AdaptVolumeMusic()
 	}
 }
 
-// Indique le nombre de suspend ï¿½ sauter.
+// Indique le nombre de suspend à sauter.
 
 void CSound::SetSuspendSkip(int nb)
 {

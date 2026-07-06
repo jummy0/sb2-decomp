@@ -62,21 +62,6 @@ BOOL CSound::CreateSoundBuffer(int dwBuf, DWORD dwBufSize, DWORD dwFreq, DWORD d
 		return TRUE;
 }
 
-// I dunno what the fuck this does.
-/*
-BOOL CSound::ErrorSomething()
-{
-if (m_lpDS ||
-m_lpDSB != 0)
-{
-m_lpDS, m_lpDSB->TraceErrorDS;
-return FALSE;
-}
-return TRUE;
-}
-*/
-
-
 // Reads in data from a wave file.
 
 BOOL CSound::ReadData(LPDIRECTSOUNDBUFFER lpDSB, FILE* pFile, DWORD dwSize, DWORD dwPos)
@@ -298,7 +283,7 @@ CSound::CSound()
 	m_bEnable = FALSE;
 	m_bState = FALSE;
 	m_MidiDeviceID = 0;
-	m_MIDIFilename[0] = 0;
+	m_music = 0;
 	m_audioVolume = 20;
 	m_midiVolume = 15;
 	m_lastMidiVolume = 0;
@@ -363,7 +348,7 @@ BOOL CSound::Create(HWND hWnd)
 }
 
 
-// Retourne l'ï¿½tat de DirectSound.
+// Retourne l'état de DirectSound.
 
 BOOL CSound::GetEnable()
 {
@@ -371,7 +356,7 @@ BOOL CSound::GetEnable()
 }
 
 
-// Enclenche ou dï¿½clenche le son.
+// Enclenche ou déclenche le son.
 
 void CSound::SetState(BOOL bState)
 {
@@ -435,7 +420,7 @@ BOOL CSound::Cache(int channel, char *pFilename)
 	return CreateBufferFromWaveFile(channel, pFilename);
 }
 
-// Dï¿½charge un son.
+// Décharge un son.
 
 void CSound::Flush(int channel)
 {
@@ -492,7 +477,7 @@ BOOL CSound::StopSound(int channel)
 
 // Fait entendre un son dans une image.
 // Si rank != -1, il indique le rang du blupi dont il faudra
-// ï¿½ventuellement stopper le dernier son en cours !
+// éventuellement stopper le dernier son en cours !
 
 BOOL CSound::PlayImage(int channel, POINT pos, int rank)
 {
@@ -503,7 +488,7 @@ BOOL CSound::PlayImage(int channel, POINT pos, int rank)
 		stopCh = m_channelBlupi[rank];
 		if (stopCh >= 0 && m_lpDSB[stopCh] != NULL)
 		{
-			m_lpDSB[stopCh]->Stop();  // stoppe le son prï¿½cï¿½dent
+			m_lpDSB[stopCh]->Stop();  // stoppe le son précédent
 			m_lpDSB[stopCh]->SetCurrentPosition(0);
 		}
 
@@ -622,7 +607,7 @@ BOOL CSound::RestartMusic()
 	OutputDebug("RestartMusic\n");
 	if (!m_bEnable)  return TRUE;
 	if (m_midiVolume == 0)  return TRUE;
-	if (m_MIDIFilename[0] == 0)  return FALSE;
+	if (m_music == 0)  return FALSE;
 
 	return PlayMusic(m_hWnd, m_music);
 }
@@ -651,17 +636,17 @@ void CSound::SuspendMusic()
 void CSound::StopMusic()
 {
 	SuspendMusic();
-	m_MIDIFilename[0] = 0;
+	m_music = 0;
 }
 
 // Retourne TRUE si une musique est en cours.
 
 BOOL CSound::IsPlayingMusic()
 {
-	return (m_MIDIFilename[0] != 0);
+	return (m_music != 0);
 }
 
-// Adapte le volume de la musique en cours, si nï¿½cessaire.
+// Adapte le volume de la musique en cours, si nécessaire.
 
 void CSound::AdaptVolumeMusic()
 {
@@ -673,7 +658,7 @@ void CSound::AdaptVolumeMusic()
 	}
 }
 
-// Indique le nombre de suspend ï¿½ sauter.
+// Indique le nombre de suspend à sauter.
 
 void CSound::SetSuspendSkip(int nb)
 {

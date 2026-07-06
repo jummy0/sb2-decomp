@@ -38,14 +38,14 @@
 
 // Variables Globals
 
-HWND		g_hWnd;					// handle Ã  la fenÃ¨tre
+HWND		g_hWnd;					// handle à la fenètre
 CEvent*		g_pEvent = NULL;
 CPixmap*	g_pPixmap = NULL;		// pixmap principal
 CSound*		g_pSound = NULL;		// sound principal
 CMovie*		g_pMovie = NULL;		// movie principal
 CDecor*		g_pDecor = NULL;
 CNetwork*   g_pNetwork = NULL;
-char		g_CDPath[MAX_PATH];		// chemin d'accÃ¨s au CD-Rom
+char		g_CDPath[MAX_PATH];		// chemin d'accès au CD-Rom
 BOOL		g_bFullScreen = FALSE;	// FALSE si mode de test
 int			g_speedRate = 1;
 int			g_timerInterval = 50;	// inverval = 50ms
@@ -56,26 +56,26 @@ BOOL 		g_bTrueColorBack;
 BOOL 		g_bTrueColorDecor;
 BOOL		g_bCDAudio = FALSE;
 int			g_something;
-MMRESULT    g_updateTimer;			// timer gÃ©nÃ©ral
+MMRESULT    g_updateTimer;			// timer général
 BOOL		g_bActive = TRUE;		// is application active ?
 BOOL		g_bTermInit = FALSE;	// initialisation en cours
 int			g_timer;
 
 UINT		g_lastPhase = 999;
 
-// Lit un numÃ©ro dÃ©cimal.
+// Lit un numéro décimal.
 
 int GetNum(char *p)
 {
-    int     n = 0;
+	int     n = 0;
 
-    while ( *p >= '0' && *p <= '9' )
-    {
-        n *= 10;
-        n += (*p++)-'0';
-    }
+	while ( *p >= '0' && *p <= '9' )
+	{
+		n *= 10;
+		n += (*p++)-'0';
+	}
 
-    return n;
+	return n;
 }
 
 BOOL ReadConfig(LPSTR lpCmdLine)
@@ -86,7 +86,6 @@ BOOL ReadConfig(LPSTR lpCmdLine)
 	int         nb;
 	int 		i;
 	MEMORYSTATUS mem;
-
 	file = fopen("data\\config.def", "rb");
 	if (file == NULL)   return FALSE;
 	nb = fread(buffer, sizeof(char), 200 - 1, file);
@@ -232,7 +231,7 @@ BOOL ReadConfig(LPSTR lpCmdLine)
 	return TRUE;
 }
 
-// Mise Ã  jour principale.
+// Mise à jour principale.
 
 void UpdateFrame(void)
 {
@@ -362,7 +361,7 @@ void SetDecor()
 	g_pPixmap->MouseBackDraw();
 }
 
-// Restitue le jeu aprÃ¨s une activation en mode fullScreen.
+// Restitue le jeu après une activation en mode fullScreen.
 
 BOOL RestoreGame()
 {
@@ -372,7 +371,7 @@ BOOL RestoreGame()
 	return g_pPixmap->Restore();
 }
 
-// LibÃ¨re le jeu avant une dÃ©sactivation en mode fullScreen.
+// Libère le jeu avant une désactivation en mode fullScreen.
 
 BOOL FlushGame()
 {
@@ -499,7 +498,7 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT message,
 			SetWindowText(hWnd, "Blupi");
 			if (g_pSound != NULL) g_pSound->RestartMusic();
 		}
-		else // dÃ©sactive ?
+		else // désactive ?
 		{
 			if (g_bFullScreen)
 			{
@@ -759,7 +758,7 @@ static BOOL DoInit(HINSTANCE hInstance, LPSTR lpCmdLine, int nCmdShow)
 		return InitFail("Game not correctly installed", FALSE);
 	}
 
-	// CrÃ©e le pixmap principal.
+	// Crée le pixmap principal.
 	g_pPixmap = new CPixmap;
 	if (g_pPixmap == NULL) return InitFail("New pixmap", TRUE);
 

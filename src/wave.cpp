@@ -23,9 +23,9 @@ WAVEFILE, *LPWAVEFILE;
 
 // Function Prototypes  
 BOOL wave_ParseWaveMemory(void *pvRes, 
-                          WAVEFORMATEX **ppWaveHeader, 
-                          BYTE **ppbWaveData,
-                          DWORD *pcbWaveSize);
+						  WAVEFORMATEX **ppWaveHeader, 
+						  BYTE **ppbWaveData,
+						  DWORD *pcbWaveSize);
 
 
 /////////////////////////////////////////////////////////////////
@@ -40,36 +40,36 @@ LPVOID WAVE_LoadResource
    HMODULE       hModule,    // hInst of app with WAVE
    LPWAVEFILE    pWaveFile)  // Points to the struct to fill
 {
-    HRSRC   hResInfo;
-    HGLOBAL hResData;
-    void    *pvRes;
-    DWORD   dwSize;
-    LPVOID  lpMemory;
+	HRSRC   hResInfo;
+	HGLOBAL hResData;
+	void    *pvRes;
+	DWORD   dwSize;
+	LPVOID  lpMemory;
 
-    // Find the resource and load into memory
-    if (((hResInfo = FindResourceA(hModule, MAKEINTRESOURCEA(ID), "WAVE")) != NULL) &&
-        ((hResData = LoadResource(hModule, hResInfo)) != NULL) &&
-        ((pvRes = LockResource(hResData)) != NULL))
-        {
-        // If we found it, copy the bits from the resource into
-        // our own chunk of memory
-        dwSize = SizeofResource(hModule, hResInfo);
-        lpMemory = malloc (dwSize);
-        memcpy (lpMemory, pvRes, dwSize);
-        UnlockResource(hResData);
-        FreeResource(hResData);
+	// Find the resource and load into memory
+	if (((hResInfo = FindResourceA(hModule, MAKEINTRESOURCEA(ID), "WAVE")) != NULL) &&
+		((hResData = LoadResource(hModule, hResInfo)) != NULL) &&
+		((pvRes = LockResource(hResData)) != NULL))
+		{
+		// If we found it, copy the bits from the resource into
+		// our own chunk of memory
+		dwSize = SizeofResource(hModule, hResInfo);
+		lpMemory = malloc (dwSize);
+		memcpy (lpMemory, pvRes, dwSize);
+		UnlockResource(hResData);
+		FreeResource(hResData);
 
-        // Parse it out
-        if (wave_ParseWaveMemory(lpMemory, 
-                                 &(pWaveFile->pwfxInfo), 
-                                 &(pWaveFile->pbData), 
-                                 &(pWaveFile->cbSize)))
-          {
-          return lpMemory;  // OK
-          }
-        }
+		// Parse it out
+		if (wave_ParseWaveMemory(lpMemory, 
+								 &(pWaveFile->pwfxInfo), 
+								 &(pWaveFile->pbData), 
+								 &(pWaveFile->cbSize)))
+		  {
+		  return lpMemory;  // OK
+		  }
+		}
 
-    return NULL;
+	return NULL;
 }
 
 //////////////////////////////////////////////////////////////////
@@ -88,99 +88,99 @@ BOOL wave_ParseWaveMemory
    LPBYTE          *lplpWaveSamples,// Points to pointer to samples
    LPDWORD         lpcbWaveSize)    // Points to size
 {
-    LPDWORD pdw;
-    LPDWORD pdwEnd;
-    DWORD   dwRiff;
-    DWORD   dwType;
-    DWORD   dwLength;
+	LPDWORD pdw;
+	LPDWORD pdwEnd;
+	DWORD   dwRiff;
+	DWORD   dwType;
+	DWORD   dwLength;
 
-    // Set defaults to NULL or zero
-    if (lplpWaveHeader)
-        *lplpWaveHeader = NULL;
+	// Set defaults to NULL or zero
+	if (lplpWaveHeader)
+		*lplpWaveHeader = NULL;
 
-    if (lplpWaveSamples)
-        *lplpWaveSamples = NULL;
+	if (lplpWaveSamples)
+		*lplpWaveSamples = NULL;
 
-    if (lpcbWaveSize)
-        *lpcbWaveSize = 0;
+	if (lpcbWaveSize)
+		*lpcbWaveSize = 0;
 
-    // Set up DWORD pointers to the start of the chunk
-    // of memory.
-    pdw = (DWORD *)lpChunkOfMemory;
+	// Set up DWORD pointers to the start of the chunk
+	// of memory.
+	pdw = (DWORD *)lpChunkOfMemory;
 
-    // Get the type and length of the chunk of memory
-    dwRiff = *pdw++;
-    dwLength = *pdw++;
-    dwType = *pdw++;
+	// Get the type and length of the chunk of memory
+	dwRiff = *pdw++;
+	dwLength = *pdw++;
+	dwType = *pdw++;
 
-    // Using the mmioFOURCC macro (part of Windows SDK), ensure
-    // that this is a RIFF WAVE chunk of memory
-    if (dwRiff != mmioFOURCC('R', 'I', 'F', 'F'))
-      return FALSE;      // not even RIFF
+	// Using the mmioFOURCC macro (part of Windows SDK), ensure
+	// that this is a RIFF WAVE chunk of memory
+	if (dwRiff != mmioFOURCC('R', 'I', 'F', 'F'))
+	  return FALSE;      // not even RIFF
 
-    if (dwType != mmioFOURCC('W', 'A', 'V', 'E'))
-      return FALSE;      // not a WAV
+	if (dwType != mmioFOURCC('W', 'A', 'V', 'E'))
+	  return FALSE;      // not a WAV
 
-    // Find the pointer to the end of the chunk of memory
-    pdwEnd = (DWORD *)((BYTE *)pdw + dwLength-4);
+	// Find the pointer to the end of the chunk of memory
+	pdwEnd = (DWORD *)((BYTE *)pdw + dwLength-4);
 
-    // Run through the bytes looking for the tags
-    while (pdw < pdwEnd)
-      {
-      dwType   = *pdw++;
-      dwLength = *pdw++;
+	// Run through the bytes looking for the tags
+	while (pdw < pdwEnd)
+	  {
+	  dwType   = *pdw++;
+	  dwLength = *pdw++;
 
-      switch (dwType)
-        {
-        // Found the format part
-        case mmioFOURCC('f', 'm', 't', ' '):
+	  switch (dwType)
+		{
+		// Found the format part
+		case mmioFOURCC('f', 'm', 't', ' '):
 
-          if (lplpWaveHeader && !*lplpWaveHeader)
-            {
-            if (dwLength < sizeof(WAVEFORMAT))
-              return FALSE; // something's wrong! Not a WAV
+		  if (lplpWaveHeader && !*lplpWaveHeader)
+			{
+			if (dwLength < sizeof(WAVEFORMAT))
+			  return FALSE; // something's wrong! Not a WAV
 
-            // Set the lplpWaveHeader to point to this part of
-            // the memory chunk
-            *lplpWaveHeader = (LPWAVEFORMATEX)pdw;
+			// Set the lplpWaveHeader to point to this part of
+			// the memory chunk
+			*lplpWaveHeader = (LPWAVEFORMATEX)pdw;
 
-            // Check to see if the other two items have been
-            // filled out yet (the bits and the size of the
-            // bits). If so, then this chunk of memory has
-            // been parsed out and we can exit
-            if ((!lplpWaveSamples || *lplpWaveSamples) &&
-                (!lpcbWaveSize || *lpcbWaveSize))
-              {
-              return TRUE;
-              }
-            }
-          break;
+			// Check to see if the other two items have been
+			// filled out yet (the bits and the size of the
+			// bits). If so, then this chunk of memory has
+			// been parsed out and we can exit
+			if ((!lplpWaveSamples || *lplpWaveSamples) &&
+				(!lpcbWaveSize || *lpcbWaveSize))
+			  {
+			  return TRUE;
+			  }
+			}
+		  break;
 
-        // Found the samples
-        case mmioFOURCC('d', 'a', 't', 'a'):
+		// Found the samples
+		case mmioFOURCC('d', 'a', 't', 'a'):
 
-          if ((lplpWaveSamples && !*lplpWaveSamples) ||
-              (lpcbWaveSize && !*lpcbWaveSize))
-            {
-            // Point the samples pointer to this part of the
-            // chunk of memory.
-            if (lplpWaveSamples) *lplpWaveSamples = (LPBYTE)pdw;
+		  if ((lplpWaveSamples && !*lplpWaveSamples) ||
+			  (lpcbWaveSize && !*lpcbWaveSize))
+			{
+			// Point the samples pointer to this part of the
+			// chunk of memory.
+			if (lplpWaveSamples) *lplpWaveSamples = (LPBYTE)pdw;
 
-            // Set the size of the wave
-            if (lpcbWaveSize)    *lpcbWaveSize = dwLength;
+			// Set the size of the wave
+			if (lpcbWaveSize)    *lpcbWaveSize = dwLength;
 
-            // Make sure we have our header pointer set up.
-            // If we do, we can exit
-            if (!lplpWaveHeader || *lplpWaveHeader)
-              return TRUE;
-            }
-          break;
+			// Make sure we have our header pointer set up.
+			// If we do, we can exit
+			if (!lplpWaveHeader || *lplpWaveHeader)
+			  return TRUE;
+			}
+		  break;
 
-        } // End case
+		} // End case
 
-      // Move the pointer through the chunk of memory
-      pdw = (DWORD *)((BYTE *)pdw + ((dwLength+1)&~1));
-      }
+	  // Move the pointer through the chunk of memory
+	  pdw = (DWORD *)((BYTE *)pdw + ((dwLength+1)&~1));
+	  }
 
   // Failed! If we made it here, we did not get all the pieces
   // of the wave
@@ -199,7 +199,7 @@ BOOL wave_ParseWaveMemory
 
 void LoadWave(HINSTANCE hinst, int ResourceID,
 			  LPDIRECTSOUND lpds,
-              LPDIRECTSOUNDBUFFER &lpDSB)
+			  LPDIRECTSOUNDBUFFER &lpDSB)
   {
 // These variables are used in Steps 1 and 2
   LPVOID              lpWaveData;
@@ -230,41 +230,41 @@ void LoadWave(HINSTANCE hinst, int ResourceID,
 
   // Step 2: Create the buffer
   if (DS_OK != lpds->CreateSoundBuffer(&dsbd, &lpDSB, NULL))
-    {
-    OutputDebugStringA("Failed to create sound buffer\n");
-    return;
-    }
+	{
+	OutputDebugStringA("Failed to create sound buffer\n");
+	return;
+	}
 // Once this code succeeds, lpDSB will point to a DirectSoundBuffer. 
 // At this point, you can copy blocks of sound data into the buffer, 
 // using the Lock and Unlock interfaces on the DirectSoundBuffer:
 
   // Lock down the DirectSound buffer
   if (DS_OK == lpDSB->Lock
-            (0,               // Offset into buffer to start writing
-             WaveFile.cbSize, // Size of wave file to copy in
-             &pbData,         // Points to first block of sound data
-             &dwLength,       // Length of first block of data
-             &pbData2,        // Points to second block of sound data
-             &dwLength2,      // Length of second block of data
-             0L))             // Flags
-    {
-    // Copy first chunk
-    memcpy(pbData, WaveFile.pbData, dwLength);
+			(0,               // Offset into buffer to start writing
+			 WaveFile.cbSize, // Size of wave file to copy in
+			 &pbData,         // Points to first block of sound data
+			 &dwLength,       // Length of first block of data
+			 &pbData2,        // Points to second block of sound data
+			 &dwLength2,      // Length of second block of data
+			 0L))             // Flags
+	{
+	// Copy first chunk
+	memcpy(pbData, WaveFile.pbData, dwLength);
 
-    // Copy second chunk
-    if (dwLength2) 
-      memcpy(pbData2, WaveFile.pbData+dwLength , dwLength2);
+	// Copy second chunk
+	if (dwLength2) 
+	  memcpy(pbData2, WaveFile.pbData+dwLength , dwLength2);
 
-    // Free up the memory allocated in the WAVE_LoadFile function, since we
-    // have copied it to the buffer
-    free (lpWaveData);
+	// Free up the memory allocated in the WAVE_LoadFile function, since we
+	// have copied it to the buffer
+	free (lpWaveData);
 
-    // Unlock the buffer
-    if (DS_OK != lpDSB->Unlock(pbData, dwLength, pbData2, dwLength2))
-      OutputDebugStringA("Unlock failed");
-    }
+	// Unlock the buffer
+	if (DS_OK != lpDSB->Unlock(pbData, dwLength, pbData2, dwLength2))
+	  OutputDebugStringA("Unlock failed");
+	}
   else
-    {
-    OutputDebugStringA("Lock failed");
-    }
+	{
+	OutputDebugStringA("Lock failed");
+	}
   } // LoadWave

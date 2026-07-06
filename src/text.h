@@ -9,12 +9,12 @@
 
 typedef struct
 {
-    char  charIcon;
-    char  charOffsetX;
-    char  charOffsetY;
-    char  accentIcon;
-    char  accentOffsetX;
-    char  accentOffsetY;
+	char  charIcon;
+	char  charOffsetX;
+	char  charOffsetY;
+	char  accentIcon;
+	char  accentOffsetX;
+	char  accentOffsetY;
 }
 CharOffset;
 
@@ -38,11 +38,7 @@ void DrawTextNew(CPixmap* pPixmap, POINT pos, char* pText, int font);
 
 extern
 void DrawTextPente(CPixmap *pPixmap, POINT pos, char *pText,
-                   int pente, int font=0);
-
-extern
-void DrawTextRect(CPixmap *pPixmap, POINT pos, char *pText,
-                  int pente, int font=0, int part=-1);
+				   int pente, int font=0);
 
 extern
 void DrawTextCenter(CPixmap *pPixmap, POINT pos, char *pText, int font=0);
@@ -52,11 +48,5 @@ int GetTextHeight(char *pText, int font=0, int part=-1);
 
 extern
 int GetTextWidth(char *pText, int font=0);
-
-extern
-void DrawBignum(CPixmap *pPixmap, POINT pos, int num);
-
-extern
-int GetBignumWidth(int num);
 
 #endif

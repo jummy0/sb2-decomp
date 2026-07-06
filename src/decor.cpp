@@ -1077,22 +1077,12 @@ void CDecor::PlaySound(int sound, POINT pos, BOOL bLocal)
 {
 	if (!bLocal) NetPlaySound(sound, pos);
 
-	m_pSound->PlayImage(sound, POINT(pos.x - m_posDecor.x, pos.y - m_posDecor.y), -1);
+	m_pSound->PlayImage(sound, pos - m_posDecor, -1);
 
-	switch (sound) {
-	case SOUND_HELICOHIGH:
-		m_bHelicoMarch = TRUE;
-		break;
-	case SOUND_HELICOLOW:
-		m_bHelicoStop = TRUE;
-		break;
-	case SOUND_JEEPHIGH:
-		m_bJeepMarch = TRUE;
-		break;
-	case SOUND_JEEPLOW:
-		m_bJeepStop = TRUE;
-		break;
-	}
+	if (sound == SOUND_HELICOHIGH) m_bHelicoMarch = TRUE;
+	if (sound == SOUND_HELICOLOW) m_bHelicoStop = TRUE;
+	if (sound == SOUND_JEEPHIGH) m_bJeepMarch = TRUE;
+	if (sound == SOUND_JEEPLOW) m_bJeepStop = TRUE;
 }
 
 void CDecor::PlaySound(int sound, POINT pos)
@@ -1130,7 +1120,7 @@ void CDecor::AdaptMotorVehicleSound(POINT pos)
 	if (m_bJeepStop) m_pSound->PlayImage(SOUND_JEEPLOW, blupiPos);
 }
 
-void CDecor::VehicleSoundsPhase(int phase)
+void CDecor::ChangePhase(int phase)
 {
 	m_phase = phase;
 
@@ -1531,7 +1521,7 @@ BOOL CDecor::GetNetDebug()
 void CDecor::SetNetDebug(BOOL bNetDebug)
 {
 	m_bNetDebug = bNetDebug;
-	//if (bNetDebug) FUN_2bfb0("debug.txt");
+	if (bNetDebug) remove("debug.txt");
 }
 
 void CDecor::OutputNetDebug(char* text)
@@ -1540,8 +1530,9 @@ void CDecor::OutputNetDebug(char* text)
 
 	if (!m_bNetDebug) return;
 
-	sprintf(textbuffer, "/ snd=%d(%d)_rcv=%d(%d)", m_netPacketsSent, m_netPacketsSent2, m_netPacketsReceived, m_netPacketsReceived2);
-	// ...?
+	sprintf(textbuffer, "/ snd=%d(%d) rcv=%d(%d)", m_netPacketsSent, m_netPacketsSent2, m_netPacketsReceived, m_netPacketsReceived2);
+	strcat(text, textbuffer);
+	// ? should this function even be called OutputNetDebug ?
 }
 
 void CDecor::SetMulti(BOOL multi)
@@ -1799,26 +1790,34 @@ BOOL CDecor::SearchWorld(int world, POINT *cel, POINT *newBlupiPos)
 				{
 					if (x > 1 && m_decor[x - 1][y].icon == Object::DoorLevel)
 					{
-						*cel = POINT( x - 1, y );
-						*newBlupiPos = POINT( (x - 2) * DIMOBJX + 2, y * DIMOBJY + 6 );
+						cel->x = x - 1;
+						cel->y = y;
+						newBlupiPos->x = (x - 2) * DIMOBJX + 2;
+						newBlupiPos->y = y * DIMOBJY + 6;
 						return TRUE;
 					}
 					if (x > 2 && m_decor[x - 2][y].icon == Object::DoorLevel)
 					{
-						*cel = POINT( x - 2, y );
-						*newBlupiPos = POINT( (x - 3) * DIMOBJX + 2, y * DIMOBJY + 6 );
+						cel->x = x - 2;
+						cel->y = y;
+						newBlupiPos->x = (x - 3) * DIMOBJX + 2;
+						newBlupiPos->y = y * DIMOBJY + 6;
 						return TRUE;
 					}
 					if (x < MAXCELX - 1 && m_decor[x + 1][y].icon == Object::DoorLevel)
 					{
-						*cel = POINT( x + 1, y );
-						*newBlupiPos = POINT( (x + 2) * DIMOBJX + 2, y * DIMOBJY + 6 );
+						cel->x = x + 1;
+						cel->y = y;
+						newBlupiPos->x = (x + 2) * DIMOBJX + 2;
+						newBlupiPos->y = y * DIMOBJY + 6;
 						return TRUE;
 					}
 					if (x < MAXCELX - 2 && m_decor[x + 2][y].icon == Object::DoorLevel)
 					{
-						*cel = POINT( x + 2, y );
-						*newBlupiPos = POINT( (x + 3) * DIMOBJX + 2, y * DIMOBJY + 6 );
+						cel->x = x + 2;
+						cel->y = y;
+						newBlupiPos->x = (x + 3) * DIMOBJX + 2;
+						newBlupiPos->y = y * DIMOBJY + 6;
 						return TRUE;
 					}
 				}
@@ -1830,9 +1829,9 @@ BOOL CDecor::SearchWorld(int world, POINT *cel, POINT *newBlupiPos)
 
 BOOL CDecor::SearchDoor(int n, POINT *cel)
 {
-	for (int y = MAXCELY - 1; y > 0; y--)
+	for (int y = MAXCELY - 1; y >= 0; y--)
 	{
-		for (int x = MAXCELX - 1; x > 0; x--)
+		for (int x = MAXCELX - 1; x >= 0; x--)
 		{
 			if (m_decor[x][y].icon == 183)
 			{
@@ -1915,7 +1914,7 @@ void CDecor::AdaptDoors(BOOL bPrivate, int mission)
 					if (!m_doors[mission + i] || m_bCheatDoors)
 					{
 						OpenDoor(cel);
-						for (int j = 0; j < MAXNETPLAYER; j++)
+						for (int j = 0; j < MAXTEAM; j++)
 						{
 							m_blupiStartPos[j] = newPosBlupi;
 							m_blupiStartDir[j] = (m_blupiStartPos[j].x < cel.x * DIMOBJX) ? DIR_RIGHT : DIR_LEFT;
@@ -1934,7 +1933,11 @@ void CDecor::OpenDoorsTresor()
 		for (int y = 0; y < MAXCELY; y++)
 		{
 			int icon = m_decor[x][y].icon;
+#ifdef _LEGACY
 			if (icon >= 0x1a5 && icon <= 0x1a5 + m_nbTresor - 1)
+#else
+			if (icon >= 0x1a5 && icon <= 0x1b7 && icon <= 0x1a5 + m_nbTresor - 1)
+#endif
 			{
 				OpenDoor(POINT( x, y ));
 			}
@@ -1967,18 +1970,29 @@ void CDecor::OpenDoor(POINT cel)
 
 void CDecor::OpenDoorsWin()
 {
+#ifndef _LEGACY
+	if (m_mission + 1 < 0 || m_mission + 1 >= sizeof(m_doors)) return;
+#endif
 	m_doors[m_mission + 1] = 0;
 }
 
 void CDecor::OpenGoldsWin()
 {
+#ifndef _LEGACY
+	if (180 + m_mission / 10 < 0 || 180 + m_mission / 10 >= sizeof(m_doors)) return;
+#endif
 	m_doors[180 + m_mission / 10] = 0;
 }
 
 void CDecor::DoorsLost()
 {
+	int mission = m_mission / 10;
 	m_nbVies = 3;
-	// more...
+	int index = mission * 10;
+	if (mission < mission + 10) // underflow check? should these variables be unsigned?
+	{
+		memset(&m_doors[index], 1, 10);
+	}
 }
 
 
@@ -1987,56 +2001,56 @@ void CDecor::DoorsLost()
 /*
 BOOL CDecor::SearchGold(int n, POINT cel)
 {
-for (int i = 99; i >= 0; i--)
-{
-for (int j = 99; j >= 0; j--)
-{
-if (m_decor[j][i].icon == 183)
-{
-cel.x = j;
-cel.y = i;
-return TRUE;
-}
-}
-}
-return FALSE;
+	for (int y = MAXCELY - 1; y >= 0; y--)
+	{
+		for (int x = MAXCELX - 1; x >= 0; x--)
+		{
+			if (m_decor[x][y].icon == 183)
+			{
+				cel.x = x;
+				cel.y = y;
+				return TRUE;
+			}
+		}
+	}
+	return FALSE;
 }
 
 BOOL CDecor::IsFloatingObject(int i)
 {
-POINT posCurrent = m_moveObject[i]->posCurrent;
-int num = (posCurrent.x + 32) / 64;
-int num2 = posCurrent.y / 64 + 1;
-int icon = m_decor[num, num2]->icon;
-return IsPassIcon(icon);
+	POINT posCurrent = m_moveObject[i].posCurrent;
+	int celx = (posCurrent.x + DIMOBJX / 2) / DIMOBJX;
+	int cely = posCurrent.y / DIMOBJY + 1;
+	int icon = m_decor[celx][cely].icon;
+	return IsPassIcon(icon);
 }
 
 BOOL CDecor::IsNormalJump(POINT pos)
 {
-pos.x += 32;
-pos.y -= 32;
-if (m_blupiDir == 1)
-{
-pos.x -= 15;
-}
-else
-{
-pos.x += 15;
-}
-for (int i = 0; i < 2; i++)
-{
-int num = pos.x / DIMOBJX;
-int num2 = pos.y / DIMOBJY;
-if (num2 < 0)
-{
-return FALSE;
-}
-int icon = m_decor[num, num2]->icon;
-if (!IsPassIcon(icon))
-{
-return FALSE;
-}
-pos.y -= 64;
-}
-return TRUE;
+	pos.x += DIMOBJX / 2;
+	pos.y -= DIMOBJY / 2;
+	if (m_blupiDir == 1)
+	{
+		pos.x -= 15;
+	}
+	else
+	{
+		pos.x += 15;
+	}
+	for (int i = 0; i < 2; i++)
+	{
+		int celx = pos.x / DIMOBJX;
+		int cely = pos.y / DIMOBJY;
+		if (cely < 0)
+		{
+			return FALSE;
+		}
+		int icon = m_decor[celx][cely].icon;
+		if (!IsPassIcon(icon))
+		{
+			return FALSE;
+		}
+		pos.y -= DIMOBJY;
+	}
+	return TRUE;
 }*/

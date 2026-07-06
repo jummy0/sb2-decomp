@@ -51,18 +51,18 @@ protected:
 	int			m_type;			// type de bouton
 	BOOL		m_bEnable;		// TRUE si bouton actif
 	int 		m_bLocked;
-	BOOL		m_bHide;		// TRUE si bouton cacheÌ
-	UINT		m_message;		// message envoyeÌ si bouton actionneÌ
+	BOOL		m_bHide;		// TRUE si bouton caché
+	UINT		m_message;		// message envoyé si bouton actionné
 	POINT		m_pos;			// coin sup/gauche
 	POINT		m_dim;			// dimensions
 	int			m_state;		
 	int			m_mouseState;	
-	int			m_iconMenu[20];	// icoÌ‚nes du sous-menu
+	int			m_iconMenu[20];	// icônes du sous-menu
 	int			m_toolTips[20];	// info-bulles
 	int			m_nbMenu;		// nb de case du sous-menu
 	int			m_nbToolTips;	// nb d'info-bulles
 	int			m_selMenu;	
-	BOOL		m_bMouseDown;	// TRUE -> bouton souris presseÌ
+	BOOL		m_bMouseDown;	// TRUE -> bouton souris pressé
 	BOOL		m_bMinimizeRedraw;
 	BOOL		m_bRedraw;		
 };

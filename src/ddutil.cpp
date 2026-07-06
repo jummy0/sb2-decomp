@@ -20,7 +20,7 @@ BOOL g_bDebug = TRUE;
 
 void DDSetDebug(BOOL bDebug)
 {
-    g_bDebug = bDebug;
+	g_bDebug = bDebug;
 }
 
 
@@ -32,45 +32,45 @@ void DDSetDebug(BOOL bDebug)
  */
 extern "C" IDirectDrawSurface * DDLoadBitmap(IDirectDraw *pdd, LPCSTR szBitmap, int dx, int dy)
 {
-    HBITMAP             hbm;
-    BITMAP              bm;
-    DDSURFACEDESC       ddsd;
-    IDirectDrawSurface *pdds;
+	HBITMAP             hbm;
+	BITMAP              bm;
+	DDSURFACEDESC       ddsd;
+	IDirectDrawSurface *pdds;
 
-    //
-    //  try to load the bitmap as a resource, if that fails, try it as a file
-    //
-    hbm = (HBITMAP)LoadImageA(GetModuleHandle(NULL), szBitmap, IMAGE_BITMAP, dx, dy, LR_CREATEDIBSECTION);
+	//
+	//  try to load the bitmap as a resource, if that fails, try it as a file
+	//
+	hbm = (HBITMAP)LoadImageA(GetModuleHandle(NULL), szBitmap, IMAGE_BITMAP, dx, dy, LR_CREATEDIBSECTION);
 
-    if (hbm == NULL)
+	if (hbm == NULL)
 	hbm = (HBITMAP)LoadImageA(NULL, szBitmap, IMAGE_BITMAP, dx, dy, LR_LOADFROMFILE|LR_CREATEDIBSECTION);
 
-    if (hbm == NULL)
+	if (hbm == NULL)
 	return NULL;
 
-    //
-    // get size of the bitmap
-    //
-    GetObject(hbm, sizeof(bm), &bm);      // get size of bitmap
+	//
+	// get size of the bitmap
+	//
+	GetObject(hbm, sizeof(bm), &bm);      // get size of bitmap
 
-    //
-    // create a DirectDrawSurface for this bitmap
-    //
-    ZeroMemory(&ddsd, sizeof(ddsd));
-    ddsd.dwSize = sizeof(ddsd);
-    ddsd.dwFlags = DDSD_CAPS | DDSD_HEIGHT |DDSD_WIDTH;
-    ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN;
-    ddsd.dwWidth = bm.bmWidth;
-    ddsd.dwHeight = bm.bmHeight;
+	//
+	// create a DirectDrawSurface for this bitmap
+	//
+	ZeroMemory(&ddsd, sizeof(ddsd));
+	ddsd.dwSize = sizeof(ddsd);
+	ddsd.dwFlags = DDSD_CAPS | DDSD_HEIGHT |DDSD_WIDTH;
+	ddsd.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN;
+	ddsd.dwWidth = bm.bmWidth;
+	ddsd.dwHeight = bm.bmHeight;
 
-    if (pdd->CreateSurface(&ddsd, &pdds, NULL) != DD_OK)
+	if (pdd->CreateSurface(&ddsd, &pdds, NULL) != DD_OK)
 	return NULL;
 
-    DDCopyBitmap(pdds, hbm, 0, 0, 0, 0);
+	DDCopyBitmap(pdds, hbm, 0, 0, 0, 0);
 
-    DeleteObject(hbm);
+	DeleteObject(hbm);
 
-    return pdds;
+	return pdds;
 }
 
 /*
@@ -82,32 +82,32 @@ extern "C" IDirectDrawSurface * DDLoadBitmap(IDirectDraw *pdd, LPCSTR szBitmap, 
  */
 HRESULT DDReLoadBitmap(IDirectDrawSurface *pdds, LPCSTR szBitmap)
 {
-    HBITMAP             hbm;
-    HRESULT             hr;
+	HBITMAP             hbm;
+	HRESULT             hr;
 
-    //
-    //  try to load the bitmap as a resource, if that fails, try it as a file
-    //
-    hbm = (HBITMAP)LoadImageA(GetModuleHandle(NULL), szBitmap, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);
+	//
+	//  try to load the bitmap as a resource, if that fails, try it as a file
+	//
+	hbm = (HBITMAP)LoadImageA(GetModuleHandle(NULL), szBitmap, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);
 
-    if (hbm == NULL)
+	if (hbm == NULL)
 	hbm = (HBITMAP)LoadImageA(NULL, szBitmap, IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE|LR_CREATEDIBSECTION);
 
-    if (hbm == NULL)
-    {
+	if (hbm == NULL)
+	{
 	OutputDebugStringA("handle is null\n");
 	return E_FAIL;
-    }
+	}
 
-    hr = DDCopyBitmap(pdds, hbm, 0, 0, 0, 0);
-    if (hr != DD_OK)
-    {
+	hr = DDCopyBitmap(pdds, hbm, 0, 0, 0, 0);
+	if (hr != DD_OK)
+	{
 	OutputDebugStringA("ddcopybitmap failed\n");
-    }
+	}
 
 
-    DeleteObject(hbm);
-    return hr;
+	DeleteObject(hbm);
+	return hr;
 }
 
 /*
@@ -118,51 +118,51 @@ HRESULT DDReLoadBitmap(IDirectDrawSurface *pdds, LPCSTR szBitmap)
  */
 extern "C" HRESULT DDCopyBitmap(IDirectDrawSurface *pdds, HBITMAP hbm, int x, int y, int dx, int dy)
 {
-    HDC                 hdcImage;
-    HDC                 hdc;
-    BITMAP              bm;
-    DDSURFACEDESC       ddsd;
-    HRESULT             hr;
+	HDC                 hdcImage;
+	HDC                 hdc;
+	BITMAP              bm;
+	DDSURFACEDESC       ddsd;
+	HRESULT             hr;
 
-    if (hbm == NULL || pdds == NULL)
+	if (hbm == NULL || pdds == NULL)
 	return E_FAIL;
 
-    //
-    // make sure this surface is restored.
-    //
-    pdds->Restore();
+	//
+	// make sure this surface is restored.
+	//
+	pdds->Restore();
 
-    //
-    //  select bitmap into a memoryDC so we can use it.
-    //
-    hdcImage = CreateCompatibleDC(NULL);
-    if (!hdcImage)
+	//
+	//  select bitmap into a memoryDC so we can use it.
+	//
+	hdcImage = CreateCompatibleDC(NULL);
+	if (!hdcImage)
 	OutputDebugStringA("createcompatible dc failed\n");
-    SelectObject(hdcImage, hbm);
+	SelectObject(hdcImage, hbm);
 
-    //
-    // get size of the bitmap
-    //
-    GetObject(hbm, sizeof(bm), &bm);    // get size of bitmap
-    dx = dx == 0 ? bm.bmWidth  : dx;    // use the passed size, unless zero
-    dy = dy == 0 ? bm.bmHeight : dy;
+	//
+	// get size of the bitmap
+	//
+	GetObject(hbm, sizeof(bm), &bm);    // get size of bitmap
+	dx = dx == 0 ? bm.bmWidth  : dx;    // use the passed size, unless zero
+	dy = dy == 0 ? bm.bmHeight : dy;
 
-    //
-    // get size of surface.
-    //
-    ddsd.dwSize = sizeof(ddsd);
-    ddsd.dwFlags = DDSD_HEIGHT | DDSD_WIDTH;
-    pdds->GetSurfaceDesc(&ddsd);
+	//
+	// get size of surface.
+	//
+	ddsd.dwSize = sizeof(ddsd);
+	ddsd.dwFlags = DDSD_HEIGHT | DDSD_WIDTH;
+	pdds->GetSurfaceDesc(&ddsd);
 
-    if ((hr = pdds->GetDC(&hdc)) == DD_OK)
-    {
+	if ((hr = pdds->GetDC(&hdc)) == DD_OK)
+	{
 	StretchBlt(hdc, 0, 0, ddsd.dwWidth, ddsd.dwHeight, hdcImage, x, y, dx, dy, SRCCOPY);
 	pdds->ReleaseDC(hdc);
-    }
+	}
 
-    DeleteDC(hdcImage);
+	DeleteDC(hdcImage);
 
-    return hr;
+	return hr;
 }
 
 //
@@ -175,44 +175,44 @@ extern "C" HRESULT DDCopyBitmap(IDirectDrawSurface *pdds, HBITMAP hbm, int x, in
 //
 extern "C" IDirectDrawPalette * DDLoadPalette(IDirectDraw *pdd, LPCSTR szBitmap)
 {
-    IDirectDrawPalette* ddpal;
-    int                 i;
-    int                 n;
-    int                 fh;
-    HRSRC               h;
-    LPBITMAPINFOHEADER  lpbi;
-    PALETTEENTRY        ape[256];
-    RGBQUAD *           prgb;
+	IDirectDrawPalette* ddpal;
+	int                 i;
+	int                 n;
+	int                 fh;
+	HRSRC               h;
+	LPBITMAPINFOHEADER  lpbi;
+	PALETTEENTRY        ape[256];
+	RGBQUAD *           prgb;
 
-    //
-    // build a 332 palette as the default.
-    //
-    for (i=0; i<256; i++)
-    {
+	//
+	// build a 332 palette as the default.
+	//
+	for (i=0; i<256; i++)
+	{
 	ape[i].peRed   = (BYTE)(((i >> 5) & 0x07) * 255 / 7);
 	ape[i].peGreen = (BYTE)(((i >> 2) & 0x07) * 255 / 7);
 	ape[i].peBlue  = (BYTE)(((i >> 0) & 0x03) * 255 / 3);
 	ape[i].peFlags = (BYTE)0;
-    }
+	}
 
-    //
-    // get a pointer to the bitmap resource.
-    //
-    if (szBitmap && (h = FindResourceA(NULL, szBitmap, (LPCSTR)RT_BITMAP)))
-    {
+	//
+	// get a pointer to the bitmap resource.
+	//
+	if (szBitmap && (h = FindResourceA(NULL, szBitmap, (LPCSTR)RT_BITMAP)))
+	{
 	lpbi = (LPBITMAPINFOHEADER)LockResource(LoadResource(NULL, h));
 	if (!lpbi)
-	    OutputDebugStringA("lock resource failed\n");
+		OutputDebugStringA("lock resource failed\n");
 	prgb = (RGBQUAD*)((BYTE*)lpbi + lpbi->biSize);
 
 	if (lpbi == NULL || lpbi->biSize < sizeof(BITMAPINFOHEADER))
-	    n = 0;
+		n = 0;
 	else if (lpbi->biBitCount > 8)
-	    n = 0;
+		n = 0;
 	else if (lpbi->biClrUsed == 0)
-	    n = 1 << lpbi->biBitCount;
+		n = 1 << lpbi->biBitCount;
 	else
-	    n = lpbi->biClrUsed;
+		n = lpbi->biClrUsed;
 
 	//
 	//  a DIB color table has its colors stored BGR not RGB
@@ -220,14 +220,14 @@ extern "C" IDirectDrawPalette * DDLoadPalette(IDirectDraw *pdd, LPCSTR szBitmap)
 	//
 	for(i=0; i<n; i++ )
 	{
-	    ape[i].peRed   = prgb[i].rgbRed;
-	    ape[i].peGreen = prgb[i].rgbGreen;
-	    ape[i].peBlue  = prgb[i].rgbBlue;
-	    ape[i].peFlags = 0;
+		ape[i].peRed   = prgb[i].rgbRed;
+		ape[i].peGreen = prgb[i].rgbGreen;
+		ape[i].peBlue  = prgb[i].rgbBlue;
+		ape[i].peFlags = 0;
 	}
-    }
-    else if (szBitmap && (fh = _lopen(szBitmap, OF_READ)) != -1)
-    {
+	}
+	else if (szBitmap && (fh = _lopen(szBitmap, OF_READ)) != -1)
+	{
 	BITMAPFILEHEADER bf;
 	BITMAPINFOHEADER bi;
 
@@ -237,13 +237,13 @@ extern "C" IDirectDrawPalette * DDLoadPalette(IDirectDraw *pdd, LPCSTR szBitmap)
 	_lclose(fh);
 
 	if (bi.biSize != sizeof(BITMAPINFOHEADER))
-	    n = 0;
+		n = 0;
 	else if (bi.biBitCount > 8)
-	    n = 0;
+		n = 0;
 	else if (bi.biClrUsed == 0)
-	    n = 1 << bi.biBitCount;
+		n = 1 << bi.biBitCount;
 	else
-	    n = bi.biClrUsed;
+		n = bi.biClrUsed;
 
 	//
 	//  a DIB color table has its colors stored BGR not RGB
@@ -251,15 +251,15 @@ extern "C" IDirectDrawPalette * DDLoadPalette(IDirectDraw *pdd, LPCSTR szBitmap)
 	//
 	for(i=0; i<n; i++ )
 	{
-	    BYTE r = ape[i].peRed;
-	    ape[i].peRed  = ape[i].peBlue;
-	    ape[i].peBlue = r;
+		BYTE r = ape[i].peRed;
+		ape[i].peRed  = ape[i].peBlue;
+		ape[i].peBlue = r;
 	}
-    }
+	}
 
-    pdd->CreatePalette(DDPCAPS_8BIT, ape, &ddpal, NULL);
+	pdd->CreatePalette(DDPCAPS_8BIT, ape, &ddpal, NULL);
 
-    return ddpal;
+	return ddpal;
 }
 
 /*
@@ -272,47 +272,47 @@ extern "C" IDirectDrawPalette * DDLoadPalette(IDirectDraw *pdd, LPCSTR szBitmap)
  */
 extern "C" DWORD DDColorMatch(IDirectDrawSurface *pdds, COLORREF rgb)
 {
-    COLORREF rgbT;
-    HDC hdc;
-    DWORD dw = CLR_INVALID;
-    DDSURFACEDESC ddsd;
-    HRESULT hres;
+	COLORREF rgbT;
+	HDC hdc;
+	DWORD dw = CLR_INVALID;
+	DDSURFACEDESC ddsd;
+	HRESULT hres;
 
-    //
-    //  use GDI SetPixel to color match for us
-    //
-    if (rgb != CLR_INVALID && pdds->GetDC(&hdc) == DD_OK)
-    {
+	//
+	//  use GDI SetPixel to color match for us
+	//
+	if (rgb != CLR_INVALID && pdds->GetDC(&hdc) == DD_OK)
+	{
 	rgbT = GetPixel(hdc, 0, 0);             // save current pixel value
 	SetPixel(hdc, 0, 0, rgb);               // set our value
 	pdds->ReleaseDC(hdc);
-    }
+	}
 
-    //
-    // now lock the surface so we can read back the converted color
-    //
-    ddsd.dwSize = sizeof(ddsd);
-    while ((hres = pdds->Lock(NULL, &ddsd, 0, NULL)) == DDERR_WASSTILLDRAWING)
+	//
+	// now lock the surface so we can read back the converted color
+	//
+	ddsd.dwSize = sizeof(ddsd);
+	while ((hres = pdds->Lock(NULL, &ddsd, 0, NULL)) == DDERR_WASSTILLDRAWING)
 	;
 
-    if (hres == DD_OK)
-    {
+	if (hres == DD_OK)
+	{
 	dw  = *(DWORD *)ddsd.lpSurface;                     // get DWORD
-        if(ddsd.ddpfPixelFormat.dwRGBBitCount < 32)
-            dw &= (1 << ddsd.ddpfPixelFormat.dwRGBBitCount)-1;  // mask it to bpp
+		if(ddsd.ddpfPixelFormat.dwRGBBitCount < 32)
+			dw &= (1 << ddsd.ddpfPixelFormat.dwRGBBitCount)-1;  // mask it to bpp
 	pdds->Unlock(NULL);
-    }
+	}
 
-    //
-    //  now put the color that was there back.
-    //
-    if (rgb != CLR_INVALID && pdds->GetDC(&hdc) == DD_OK)
-    {
+	//
+	//  now put the color that was there back.
+	//
+	if (rgb != CLR_INVALID && pdds->GetDC(&hdc) == DD_OK)
+	{
 	SetPixel(hdc, 0, 0, rgbT);
 	pdds->ReleaseDC(hdc);
-    }
+	}
 
-    return dw;
+	return dw;
 }
 
 /*
@@ -324,19 +324,19 @@ extern "C" DWORD DDColorMatch(IDirectDrawSurface *pdds, COLORREF rgb)
  */
 extern "C" HRESULT DDSetColorKey(IDirectDrawSurface *pdds, COLORREF rgb)
 {
-    DDCOLORKEY          ddck;
+	DDCOLORKEY          ddck;
 
-    ddck.dwColorSpaceLowValue  = DDColorMatch(pdds, rgb);
-    ddck.dwColorSpaceHighValue = ddck.dwColorSpaceLowValue;
-    return pdds->SetColorKey(DDCKEY_SRCBLT, &ddck);
+	ddck.dwColorSpaceLowValue  = DDColorMatch(pdds, rgb);
+	ddck.dwColorSpaceHighValue = ddck.dwColorSpaceLowValue;
+	return pdds->SetColorKey(DDCKEY_SRCBLT, &ddck);
 }
 
 extern "C" HRESULT DDSetColorKey2(IDirectDrawSurface* pdds, COLORREF rgb1,
-    COLORREF rgb2)
+	COLORREF rgb2)
 {
-    DDCOLORKEY          ddck;
+	DDCOLORKEY          ddck;
 
-    ddck.dwColorSpaceLowValue = DDColorMatch(pdds, rgb1);
-    ddck.dwColorSpaceHighValue = DDColorMatch(pdds, rgb2);
-    return pdds->SetColorKey(DDCKEY_SRCBLT, &ddck);
+	ddck.dwColorSpaceLowValue = DDColorMatch(pdds, rgb1);
+	ddck.dwColorSpaceHighValue = DDColorMatch(pdds, rgb2);
+	return pdds->SetColorKey(DDCKEY_SRCBLT, &ddck);
 }

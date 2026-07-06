@@ -145,7 +145,7 @@ BOOL CDecor::Read(int gamer, int mission, BOOL bUser)
 	nb = fread(m_decor, sizeof(Cellule), MAXCELX * MAXCELY, file);
 	if (nb < MAXCELX * MAXCELY) goto error;
 	
-#if !_DREAM
+#if !_DREAM_IN_SB2
 	for (x = 0; x < MAXCELX; x++)
 	{
 		for (y = 0; y < MAXCELY; y++)

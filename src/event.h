@@ -83,7 +83,6 @@ public:
 	void	RestoreGame();
 	int		MissionBack();
 	void	TableSomething();
-	int		PlaceBuildItem(POINT cel, int flags, int currentIcon);
 
 	int		GetButtonIndex(int button);
 	int		GetState(int button);
@@ -150,14 +149,14 @@ protected:
 
 	void	ChangeButtons(int message);
 	
-	void	BuildFloor(POINT cel, int insIcon);
-	void	BuildWater(POINT cel, int insIcon);
 	BOOL	BuildDown(POINT pos, int fwKeys, BOOL bMix=TRUE);
 	BOOL	BuildMove(POINT pos, int fwKeys);
 	BOOL	BuildUp(POINT pos, int fwKeys);
 
-	void	PrivateLibelle();
-	BOOL	ReadLibelle(int world, BOOL bSchool, BOOL bHelp);
+	BOOL	PlayDown(POINT pos, int fwKeys);
+	BOOL	PlayMove(POINT pos, int fwKeys);
+	BOOL	PlayUp(POINT pos, int fwKeys);
+
 	BOOL	WriteInfo(int gamer);
 	BOOL	ReadInfo(int gamer);
 	BOOL	LoadState(BOOL save);
@@ -199,38 +198,39 @@ protected:
 
 
 protected:
-    int         m_speed;
-    int         m_exercice;
+	int         m_speed;
+	int         m_exercice;
 	int			m_quicksaveIndex;
-    int         m_mission;
+	int         m_mission;
 	char		m_gamerName[100];
 	char		m_gamerNameList[MAXGAMER][100];
 	BOOL		m_gamerExist[MAXGAMER];
-	void*		m_somethingJoystick;
+	int			m_inputDeviceIndex;
+	char        m_inputDeviceNames[4][MAX_PATH];
 	int			m_menuIndex;
 	int			m_choiceIndex;
 	int			m_saveIndex;
 	int			m_menuDecor[11];
 	BOOL		m_bMouseRelease;
-    int         m_private;
+	int         m_private;
 	int 		m_bNamesExist[MAXGAMER];
 	int			m_fileIndex;
-    int         m_maxMission;
-    int         m_phase;
-    int         m_index;
+	int         m_maxMission;
+	int         m_phase;
+	int         m_index;
 	int			m_playerIndex;
-    BOOL        m_bSchool;
-    BOOL        m_bPrivate;
+	BOOL        m_bSchool;
+	BOOL        m_bPrivate;
 	BOOL		m_bDrawMap;
 	BOOL 		m_bMulti;
-    BOOL        m_bBuildOfficialMissions;
-    BOOL        m_bFullScreen;
-    int         m_mouseType;
-    HWND        m_hWnd;
-    CPixmap*    m_pPixmap;
-    CDecor*     m_pDecor;
-    CSound*     m_pSound;
-    CMovie*		m_pMovie;
+	BOOL        m_bBuildOfficialMissions;
+	BOOL        m_bFullScreen;
+	int         m_mouseType;
+	HWND        m_hWnd;
+	CPixmap*    m_pPixmap;
+	CDecor*     m_pDecor;
+	CSound*     m_pSound;
+	CMovie*		m_pMovie;
 	CNetwork* 	m_pNetwork;
 	char		m_movieToStart[MAX_PATH];
 	int			m_phaseAfterMovie;
@@ -277,7 +277,7 @@ protected:
 	POINT		m_shiftVector;
 	POINT		m_shiftOffset;
 	char		m_libelle[1000];
-    char        m_filenameBuffer[100][256];
+	char        m_filenameBuffer[100][256];
 	int			m_tryPhase;
 	int			m_tryInsertCount;
 	POINT		m_posInfoButton;

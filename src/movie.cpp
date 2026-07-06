@@ -33,7 +33,7 @@ BOOL CMovie::initAVI()
 	// set up the open parameters
 	mciOpen.dwCallback 		 = 0L;
 	mciOpen.wDeviceID 		 = 0;
-	mciOpen.lpstrDeviceType  = AVI_VIDEO;
+	mciOpen.lpstrDeviceType  = (LPSTR)AVI_VIDEO;
 	mciOpen.lpstrElementName = NULL;
 	mciOpen.lpstrAlias 		 = NULL;
 	mciOpen.dwStyle 		 = 0;
@@ -41,7 +41,7 @@ BOOL CMovie::initAVI()
 		
 	// try to open the driver
 	return (mciSendCommand(0, MCI_OPEN, (DWORD)(MCI_OPEN_TYPE),
-                           (DWORD)(LPMCI_DGV_OPEN_PARMS)&mciOpen) == 0);
+						   (DWORD)(LPMCI_DGV_OPEN_PARMS)&mciOpen) == 0);
 }
 
 // Closes the opened AVI file and the opened device type.                                               |
@@ -55,7 +55,7 @@ void CMovie::termAVI()
 	// the device type.
 	mciID = mciGetDeviceIDA(AVI_VIDEO);
 	mciSendCommand(mciID, MCI_CLOSE, 0L,
-                   (DWORD)(LPMCI_GENERIC_PARMS)&mciClose);
+				   (DWORD)(LPMCI_GENERIC_PARMS)&mciClose);
 }
 
 
@@ -193,7 +193,7 @@ void CMovie::playMovie(HWND hWnd, int nDirection)
 			dwFlags |= MCI_DGV_PLAY_REVERSE;
 		
 		mciSendCommand(m_wMCIDeviceID, MCI_PLAY, dwFlags,
-		               (DWORD)(LPMCI_DGV_PLAY_PARMS)&mciPlay);
+					   (DWORD)(LPMCI_DGV_PLAY_PARMS)&mciPlay);
 	}
 	else
 	{
@@ -201,7 +201,7 @@ void CMovie::playMovie(HWND hWnd, int nDirection)
 	
 		// tell it to pause
 		mciSendCommand(m_wMCIDeviceID,MCI_PAUSE,0L,
-                      (DWORD)(LPMCI_DGV_PAUSE_PARMS)&mciPause);
+					  (DWORD)(LPMCI_DGV_PAUSE_PARMS)&mciPause);
 	}
 }
 
@@ -247,7 +247,7 @@ BOOL CMovie::Create()
 #endif
 }
 
-// Retourne l'ï¿½tat de DirectMovie.
+// Retourne l'état de DirectMovie.
 
 BOOL CMovie::GetEnable()
 {

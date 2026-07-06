@@ -594,7 +594,7 @@ BOOL CDecor::IsGrotte(POINT cel)
 	if (!IsValidCel(cel)) return FALSE;
 
 	int icon = m_decor[cel.x][cel.y].icon;
-	return icon = 284 || icon == 301 || icon == 337;
+	return icon == 284 || icon == 301 || icon == 337;
 }
 
 void CDecor::AdaptMidBorder(POINT cel)
@@ -604,19 +604,19 @@ void CDecor::AdaptMidBorder(POINT cel)
 	int num = 15;
 	if (!IsRightBorder(POINT( cel.x, cel.y + 1 ), POINT( 0, -1 )))
 	{
-		num &= -2;
+		num &= ~1;
 	}
 	if (!IsRightBorder(POINT( cel.x, cel.y + 1 ), POINT( 0, 1 )))
 	{
-		num &= -3;
+		num &= ~2;
 	}
 	if (!IsRightBorder(POINT( cel.x + 1, cel.y ), POINT( -1, 0 )))
 	{
-		num &= -5;
+		num &= ~4;
 	}
 	if (!IsRightBorder(POINT( cel.x - 1, cel.y ), POINT( 1, 0 )))
 	{
-		num &= -9;
+		num &= ~8;
 	}
 	int num2 = m_decor[cel.x][cel.y].icon;
 	if (num2 == 156)
@@ -682,19 +682,19 @@ void CDecor::AdaptMidBorder(POINT cel)
 		num = 15;
 		if (!IsFromage(POINT(cel.x, cel.y + 1)))
 		{
-			num &= -2;
+			num &= ~1;
 		}
 		if (!IsFromage(POINT(cel.x, cel.y - 1)))
 		{
-			num &= -3;
+			num &= ~2;
 		}
 		if (!IsFromage(POINT(cel.x + 1, cel.y)))
 		{
-			num &= -5;
+			num &= ~4;
 		}
 		if (!IsFromage(POINT(cel.x - 1, cel.y)))
 		{
-			num &= -9;
+			num &= ~8;
 		}
 		num2 = table_adapt_fromage[num];
 		if (num2 == 268 && rand() % 2 == 0)
@@ -721,19 +721,19 @@ void CDecor::AdaptMidBorder(POINT cel)
 		num = 15;
 		if (!IsGrotte(POINT(cel.x, cel.y + 1)))
 		{
-			num &= -2;
+			num &= ~1;
 		}
 		if (!IsGrotte(POINT(cel.x, cel.y - 1)))
 		{
-			num &= -3;
+			num &= ~2;
 		}
 		if (!IsGrotte(POINT(cel.x + 1, cel.y)))
 		{
-			num &= -5;
+			num &= ~4;
 		}
 		if (!IsGrotte(POINT(cel.x - 1, cel.y)))
 		{
-			num &= -9;
+			num &= ~8;
 		}
 		num2 = table_adapt_fromage[num + 16];
 		if (num2 == 289 && rand() % 2 == 0)

@@ -264,17 +264,17 @@ BOOL CDecor::ObjectStart(POINT pos, int type, int speed)
 
 BOOL CDecor::ObjectStart(POINT pos, int type, int speed, BOOL bMulti)
 {
-	int num = MoveObjectFree();
-	if (num == -1)
+	int index = MoveObjectFree();
+	if (index == -1)
 	{
 		return FALSE;
 	}
-	m_moveObject[num].type = type;
-	m_moveObject[num].phase = 0;
-	m_moveObject[num].posCurrent = pos;
-	m_moveObject[num].posStart = pos;
-	m_moveObject[num].posEnd = pos;
-	MoveObjectStepIcon(num);
+	m_moveObject[index].type = type;
+	m_moveObject[index].phase = 0;
+	m_moveObject[index].posCurrent = pos;
+	m_moveObject[index].posStart = pos;
+	m_moveObject[index].posEnd = pos;
+	MoveObjectStepIcon(index);
 	if (speed != 0)
 	{
 		POINT tinyPoint = pos;
@@ -289,7 +289,7 @@ BOOL CDecor::ObjectStart(POINT pos, int type, int speed, BOOL bMulti)
 			dist = SearchDistRight(tinyPoint, dir, type);
 			tinyPoint.y += dist;
 		}
-		else if (num < -50)
+		else if (num2 < -50)
 		{
 			num2 += 50;
 			POINT dir;
@@ -318,20 +318,20 @@ BOOL CDecor::ObjectStart(POINT pos, int type, int speed, BOOL bMulti)
 		{
 			if (type == TYPE_BALLE)
 			{
-				m_moveObject[num].type = 0;
+				m_moveObject[index].type = 0;
 				return TRUE;
 			}
 		}
 		else
 		{
-			m_moveObject[num].posEnd = tinyPoint;
-			m_moveObject[num].timeStopStart = 0;
-			m_moveObject[num].stepAdvance = abs(dist * num2 / DIMOBJX);
-			m_moveObject[num].step = STEP_ADVANCE;
-			m_moveObject[num].time = 0;
+			m_moveObject[index].posEnd = tinyPoint;
+			m_moveObject[index].timeStopStart = 0;
+			m_moveObject[index].stepAdvance = abs(dist * num2 / DIMOBJX);
+			m_moveObject[index].step = STEP_ADVANCE;
+			m_moveObject[index].time = 0;
 		}
 	}
-	MoveObjectPriority(num);
+	MoveObjectPriority(index);
 	if (bMulti)
 	{
 		NetMessage msg;
@@ -1461,7 +1461,7 @@ void CDecor::DynamiteStart(int i, int dx, int dy)
 	for (int j = 0; j < 2; j++)
 	{
 		tinyPoint.x = posStart.x / DIMOBJX;
-		for (int k = 0; k < 2; j++)
+		for (int k = 0; k < 2; k++)
 		{
 			if (tinyPoint.x >= 0 && tinyPoint.x < MAXCELX && tinyPoint.y >= 0 && tinyPoint.y < MAXCELY)
 			{

@@ -3407,7 +3407,14 @@ void CDecor::BlupiStep()
 			POINT end;
 			end.x = 430;
 			end.y = 430;
-			VoyageInit(tinyPoint, end, 6, CHELEMENT);
+			if (m_mission == 10) { // BUG: VoyageInit is skipped in custom levels with id 10. To fix, add `&& !m_bPrivate`
+				m_nbTresor++;
+				OpenDoorsTresor();
+				PlaySound(SOUND_TRESOR, m_moveObject[num].posCurrent, FALSE);
+			}
+			else {
+				VoyageInit(tinyPoint, end, 6, CHELEMENT);
+			}
 			ObjectStart(m_moveObject[num].posCurrent, TYPE_TRESORTRACK, -60);
 			ObjectStart(m_moveObject[num].posCurrent, TYPE_TRESORTRACK, 60);
 			ObjectStart(m_moveObject[num].posCurrent, TYPE_TRESORTRACK, 10);
