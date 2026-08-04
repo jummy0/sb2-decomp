@@ -24,14 +24,14 @@ CButton::CButton()
 {
 	m_type = 0;
 	m_bEnable = TRUE;
+	m_bDemo = FALSE;
 	m_bHide = FALSE;
-	m_bLocked = FALSE;
 	m_state = 0;
 	m_mouseState = 0;
 	m_nbMenu = 0;
 	m_nbToolTips = 0;
 	m_selMenu = 0;
-	m_bMouseDown = FALSE;
+	m_bMousePress = FALSE;
 	m_bMinimizeRedraw = FALSE;
 	m_bRedraw = FALSE;
 }
@@ -69,7 +69,7 @@ BOOL CButton::Create(HWND hWnd, CPixmap *pPixmap, CSound *pSound,
 	m_bMinimizeRedraw = bMinimizeRedraw;
 	m_bEnable = TRUE;
 	m_bHide = FALSE;
-	m_bLocked = FALSE;
+	m_bDemo = FALSE;
 	m_message = message;
 	m_pos.x = pos.x;
 	m_pos.y = pos.y;
@@ -80,7 +80,7 @@ BOOL CButton::Create(HWND hWnd, CPixmap *pPixmap, CSound *pSound,
 	m_selMenu = 0;
 	m_state = 0;
 	m_mouseState = 0;
-	m_bMouseDown = FALSE;
+	m_bMousePress = FALSE;
 	m_bRedraw = TRUE;
 	return TRUE;
 }
@@ -126,7 +126,7 @@ void CButton::Draw()
 	}
 	else
 	{
-		m_pPixmap->DrawIcon(-1, CHBUTTON + m_type, m_bLocked ? 5 : 4, m_pos);
+		m_pPixmap->DrawIcon(-1, CHBUTTON + m_type, m_bDemo ? 5 : 4, m_pos);
 	}
 
 	if (m_nbMenu == 0) return;
@@ -138,7 +138,7 @@ void CButton::Draw()
 			m_iconMenu[m_selMenu] + 6, pos);
 	}
 
-	if (m_nbMenu == 1 || !m_bEnable || !m_bMouseDown)	 return;
+	if (m_nbMenu == 1 || !m_bEnable || !m_bMousePress)	 return;
 
 	pos = m_pos;
 	pos.x += m_dim.x + 2;
@@ -200,6 +200,20 @@ void CButton::SetEnable(BOOL bEnable)
 	}
 
 	m_bEnable = bEnable;
+
+	if (bEnable) m_bDemo = FALSE;
+}
+
+void CButton::SetDemo(BOOL bDemo)
+{
+	if (m_bDemo != bDemo)
+	{
+		m_bRedraw = TRUE;
+	}
+
+	m_bDemo = bDemo;
+
+	if (bDemo) m_bEnable = FALSE;
 }
 
 
@@ -271,7 +285,7 @@ int CButton::GetToolTips(POINT pos)
 
 	if (m_bHide || !m_bEnable) return -1;
 
-	if (m_nbMenu > 1 && m_bMouseDown) // Drop-down submenu?
+	if (m_nbMenu > 1 && m_bMousePress) // Drop-down submenu?
 	{
 		width += 2 + (m_dim.x - 1)*m_nbMenu;
 	}
@@ -287,7 +301,7 @@ int CButton::GetToolTips(POINT pos)
 
 	if (m_nbMenu > 1)
 	{
-		if (m_bMouseDown && rank > 0)
+		if (m_bMousePress && rank > 0)
 		{
 			rank--;
 		}
@@ -306,7 +320,7 @@ BOOL CButton::Detect(POINT pos)
 
 	if (m_bHide || !m_bEnable) 	return FALSE;
 
-	if (m_nbMenu > 1 && m_bMouseDown)
+	if (m_nbMenu > 1 && m_bMousePress)
 	{
 		width += 2 + (m_dim.x - 1)*m_nbMenu;
 	}
@@ -331,8 +345,8 @@ BOOL CButton::MouseMove(POINT pos)
 
 	mouseState = m_mouseState;
 	BVar6 = Detect(pos);
-	BVar3 = m_bMouseDown;
-	if (!m_bMouseDown) {
+	BVar3 = m_bMousePress;
+	if (!m_bMousePress) {
 		if (!Detect(pos)) {
 			m_mouseState = m_state;
 		}
@@ -346,7 +360,7 @@ BOOL CButton::MouseMove(POINT pos)
 	else {
 		m_mouseState = m_state;
 	}
-	if (m_nbMenu > 1 && m_bMouseDown) {
+	if (m_nbMenu > 1 && m_bMousePress) {
 		if ((m_pos.x + m_dim.x + 2 < pos.x))
 		{
 			m_selMenu = (pos.x - m_pos.x - m_dim.x - 2) / (m_dim.x - 1);
@@ -363,7 +377,7 @@ BOOL CButton::MouseDown(POINT pos)
 	if (!Detect(pos))  return FALSE;
 
 	m_mouseState = 1;
-	m_bMouseDown = TRUE;
+	m_bMousePress = TRUE;
 	m_bRedraw = TRUE;
 	//	PostMessage(m_hWnd, WM_UPDATE, 0, 0);
 
@@ -378,7 +392,7 @@ BOOL CButton::MouseUp(POINT pos)
 	bDetect = Detect(pos);
 
 	m_mouseState = m_state;
-	m_bMouseDown = FALSE;
+	m_bMousePress = FALSE;
 	m_bRedraw = TRUE;
 
 	if (!bDetect)  return FALSE;

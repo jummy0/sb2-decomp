@@ -10,33 +10,31 @@ void CDecor::NetStopCloud(int rank)
 {
 	NetMessage msg;
 
-	msg.type = MESS_STOPCLOUD;
+	msg.type = PK_STOPCLOUD;
 	msg.data1 = 0;
 	msg.data2 = 0;
 	msg.data3 = 0;
 	msg.data4 = rank;
 	NetMessagePush(&msg);
-	return;
 }
 
 void CDecor::NetPlaySound(short channel, POINT pos)
 {
 	NetMessage msg;
 
-	msg.type = MESS_PLAYSOUND;
+	msg.type = PK_PLAYSOUND;
 	msg.data1 = 0;
 	msg.data2 = pos.x;
 	msg.data3 = pos.y;
 	msg.data4 = channel;
 	NetMessagePush(&msg);
-	return;
 }
 
 void CDecor::NetStopSound(short channel)
 {
 	NetMessage msg;
 
-	msg.type = MESS_STOPSOUND;
+	msg.type = PK_STOPSOUND;
 	msg.data1 = 0;
 	msg.data2 = 0;
 	msg.data3 = 0;
@@ -78,7 +76,6 @@ void CDecor::NetSendBarePacket(BYTE type, short num)
 	data[2] = num & 0xff;
 	data[3] = num >> 8;
 	m_pNetwork->Send(&data, 4, DPSEND_GUARANTEED);
-	return;
 }
 
 void CDecor::TreatNetData()
@@ -97,7 +94,7 @@ void CDecor::TreatNetData()
 	if ((m_netMessageIndex1 != 0 ||
 		m_blupiIcon != m_netPacketIcon ||
 		m_blupiPos != m_netPacketPos) &&
-		!m_bNetPacked || m_time % 2 == 0)
+		(!m_bNetPacked || m_time % 2 == 0))
 	{
 		m_netPacketPos = m_blupiPos;
 		m_netPacketIcon = m_blupiIcon;
@@ -107,7 +104,7 @@ void CDecor::TreatNetData()
 		pack.blupiPosY = m_blupiPos.y;
 		pack.blupiIcon = m_blupiIcon;
 		pack.size = sizeof(pack);
-		pack.type = 1;
+		pack.type = PK_MOVE;
 		pack.blupiSec = m_blupiSec;
 		pack.blupiChannel = m_blupiChannel;
 		pack.blupiTransport = m_blupiTransport;
@@ -119,38 +116,43 @@ void CDecor::TreatNetData()
 				break;
 			}
 			pack.nbMessages++;
-			if (pack.messages[i].type == MESS_OBJECTSTART ||
-				pack.messages[i].type == MESS_OBJECTDELETE)
+			if (pack.messages[i].type == PK_OBJECTSTART ||
+				pack.messages[i].type == PK_OBJECTDELETE)
 			{
-				if (pack.messages[i].data4 != TYPE_EXPLO1 &&
-					pack.messages[i].data4 != TYPE_EXPLO2 &&
-					pack.messages[i].data4 != TYPE_EXPLO3 &&
-					pack.messages[i].data4 != TYPE_EXPLO4 &&
-					pack.messages[i].data4 != TYPE_EXPLO5 &&
-					pack.messages[i].data4 != TYPE_EXPLO6 &&
-					pack.messages[i].data4 != TYPE_EXPLO7 &&
-					pack.messages[i].data4 != TYPE_EXPLO8 &&
-					pack.messages[i].data4 != TYPE_EXPLO9 &&
-					pack.messages[i].data4 != TYPE_EXPLO10 &&
-					pack.messages[i].data4 != TYPE_SPLOUTCH1 &&
-					pack.messages[i].data4 != TYPE_SPLOUTCH2 &&
-					pack.messages[i].data4 != TYPE_SPLOUTCH3 &&
-					pack.messages[i].data4 != TYPE_TENTACULE &&
-					pack.messages[i].data4 != TYPE_PLOUF &&
-					pack.messages[i].data4 != TYPE_BLUP &&
-					pack.messages[i].data4 != TYPE_MAGICTRACK &&
-					pack.messages[i].data4 != TYPE_SHIELDTRACK &&
-					pack.messages[i].data4 != TYPE_TRESORTRACK &&
-					pack.messages[i].data4 != TYPE_TIPLOUF &&
-					pack.messages[i].data4 != TYPE_INVERTSTART &&
-					pack.messages[i].data4 != TYPE_INVERTSTOP &&
-					pack.messages[i].data4 != TYPE_POLLUTION)
+				if (pack.messages[i].moveObjectType != TYPE_EXPLO1 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO2 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO3 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO4 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO5 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO6 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO7 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO8 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO9 &&
+					pack.messages[i].moveObjectType != TYPE_EXPLO10 &&
+					pack.messages[i].moveObjectType != TYPE_SPLOUTCH1 &&
+					pack.messages[i].moveObjectType != TYPE_SPLOUTCH2 &&
+					pack.messages[i].moveObjectType != TYPE_SPLOUTCH3 &&
+					pack.messages[i].moveObjectType != TYPE_TENTACULE &&
+					pack.messages[i].moveObjectType != TYPE_PLOUF &&
+					pack.messages[i].moveObjectType != TYPE_BLUP &&
+					pack.messages[i].moveObjectType != TYPE_MAGICTRACK &&
+					pack.messages[i].moveObjectType != TYPE_SHIELDTRACK &&
+					pack.messages[i].moveObjectType != TYPE_TRESORTRACK &&
+					pack.messages[i].moveObjectType != TYPE_TIPLOUF &&
+					pack.messages[i].moveObjectType != TYPE_INVERTSTART &&
+					pack.messages[i].moveObjectType != TYPE_INVERTSTOP &&
+					pack.messages[i].moveObjectType != TYPE_POLLUTION)
 				{
-					flag = 1;
+					flag = DPSEND_GUARANTEED;
 				}
 			}
+			if (pack.messages[i].type == PK_MODIFDECOR ||
+				pack.messages[i].type == PK_STOPCLOUD)
+			{
+				flag = DPSEND_GUARANTEED;
+			}
 		}
-		pack.unk12 = flag;
+		pack.flag = flag;
 		m_pNetwork->Send(&pack, sizeof(NetMessage) * pack.nbMessages + 20, flag);
 		m_netPacketsSent++;
 		if (flag) m_netPacketsSent2++;
@@ -165,10 +167,10 @@ void CDecor::TreatNetData()
 			break;
 		}
 
-		if (pack.type == 1)
+		if (pack.type == PK_MOVE)
 		{
 			m_netPacketsReceived++;
-			if (pack.unk12) m_netPacketsReceived2++;
+			if (pack.flag) m_netPacketsReceived2++;
 
 			if (player < MAXNETPLAYER)
 			{
@@ -185,7 +187,8 @@ void CDecor::TreatNetData()
 					dt = pack.time - m_netPrevTimes[player];
 					if (dt <= 0)
 					{
-						m_netVitesses[player] = POINT(0, 0);
+						m_netVitesses[player].x = 0;
+						m_netVitesses[player].y = 0;
 					}
 					else
 					{
@@ -198,45 +201,33 @@ void CDecor::TreatNetData()
 			for (j = 0; j < pack.nbMessages; j++)
 			{
 				pMsg = &pack.messages[j];
-				switch (pMsg->type)
+				if (pMsg->type == PK_OBJECTSTART)
+					ObjectStart(POINT(pMsg->posX, pMsg->posY), pMsg->moveObjectType, pMsg->moveObjectSpeed, FALSE);
+				if (pMsg->type == PK_OBJECTDELETE)
+					ObjectDelete(POINT(pMsg->posX, pMsg->posY), pMsg->moveObjectType, FALSE);
+				if (pMsg->type == PK_MODIFDECOR)
+					ModifDecor(POINT(pMsg->posX, pMsg->posY), pMsg->decorIcon, FALSE);
+				if (pMsg->type == PK_PLAYSOUND)
+					m_pSound->PlayImage(pMsg->soundChannel, POINT(pMsg->posX, pMsg->posY) - m_posDecor, -1);
+				if (pMsg->type == PK_STOPSOUND)
+					m_pSound->StopSound(pMsg->soundChannel);
+				if (pMsg->type == PK_ASCENSEURSTART)
+					NetAscenseurSynchro(pMsg->ascenseurRank, STEP_STOPSTART);
+				if (pMsg->type == PK_ASCENSEUREND)
+					NetAscenseurSynchro(pMsg->ascenseurRank, STEP_STOPEND);
+				if (pMsg->type == PK_STOPCLOUD && pMsg->cloudTeam == m_team)
 				{
-				case MESS_OBJECTSTART:
-					ObjectStart(POINT(pMsg->data2, pMsg->data3), pMsg->data4, pMsg->data1, FALSE);
-					break;
-				case MESS_OBJECTDELETE:
-					ObjectDelete(POINT(pMsg->data2, pMsg->data3), pMsg->data4, FALSE);
-					break;
-				case MESS_MODIFDECOR:
-					ModifDecor(POINT(pMsg->data2, pMsg->data3), pMsg->data4, FALSE);
-					break;
-				case MESS_PLAYSOUND:
-					m_pSound->PlayImage(pMsg->data4, POINT(pMsg->data2, pMsg->data3) - m_posDecor, -1);
-					break;
-				case MESS_STOPSOUND:
-					m_pSound->StopSound(pMsg->data4);
-					break;
-				case MESS_ASCENSEURSTART:
-					NetAscenseurSynchro(pMsg->data4, STEP_STOPSTART);
-					break;
-				case MESS_ASCENSEUREND:
-					NetAscenseurSynchro(pMsg->data4, STEP_STOPEND);
-					break;
-				case MESS_STOPCLOUD:
-					if (pMsg->data4 == m_team)
-					{
-						m_blupiCloud = FALSE;
-						m_jauges[JAUGE_POWER].SetHide(TRUE);
-					}
-					break;
+					m_blupiCloud = FALSE;
+					m_jauges[JAUGE_POWER].SetHide(TRUE);
 				}
 			}
 		}
-		if (pack.type == PK_LEAVE)
+		if (pack.type == PK_ABANDON)
 		{
 			LoadString(257, res, 100);
 			sprintf(text, res, m_pNetwork->m_players[player].name);
 			NotifPush(text);
-			m_pNetwork->m_players[player].bIsPresent = 0;
+			m_pNetwork->m_players[player].bIsPresent = FALSE;
 			m_netBlupiIcon[player] = -1;
 		}
 		if (pack.type == PK_LOST)
@@ -249,11 +240,11 @@ void CDecor::TreatNetData()
 		}
 		if (pack.type == PK_DIE)
 		{
-			if (pack.keyPress == 0)
+			if (pack.nbVies == 0)
 			{
 				LoadString(261, res, 100);
 			}
-			else if (pack.keyPress == 1)
+			else if (pack.nbVies == 1)
 			{
 				LoadString(260, res, 100);
 			}
@@ -261,12 +252,12 @@ void CDecor::TreatNetData()
 			{
 				LoadString(259, res, 100);
 			}
-			sprintf(text, res, m_pNetwork->m_players[player].name, pack.keyPress);
+			sprintf(text, res, m_pNetwork->m_players[player].name, pack.nbVies);
 			NotifPush(text);
 		}
 		if (pack.type == PK_PAUSE)
 		{
-			m_bPause = pack.keyPress;
+			m_bPause = pack.bPause;
 		}
 	}
 
@@ -376,7 +367,6 @@ void CDecor::NetMessageIndexFlush()
 	m_netMessageIndex1 = 0;
 	m_netMessageIndex2 = 0;
 	m_netMessageIndex3 = 0;
-	return;
 }
 
 BOOL CDecor::NetMessagePush(NetMessage* message)

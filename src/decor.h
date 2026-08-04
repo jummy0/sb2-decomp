@@ -53,10 +53,26 @@ MoveObject;
 typedef struct
 {
 	char type;
-	char data1;
-	short data2;
-	short data3;
-	short data4;
+	union {
+		char data1;
+		char moveObjectSpeed;
+	};
+	union {
+		short data2;
+		short posX;
+	};
+	union {
+		short data3;
+		short posY;
+	};
+	union {
+		short data4;
+		short moveObjectType;
+		short soundChannel;
+		short ascenseurRank;
+		short cloudTeam;
+		short decorIcon;
+	};
 }
 NetMessage;
 
@@ -64,7 +80,12 @@ typedef struct
 {
 	char size;
 	char type;
-	short keyPress;
+	union {
+		short data1;
+		short bPause;
+		short nbVies;
+		short keyPress;
+	};
 	int time;
 	short blupiPosX;
 	short blupiPosY;
@@ -72,7 +93,7 @@ typedef struct
 	short blupiSec;
 	char blupiChannel;
 	char blupiTransport;
-	char unk12;
+	char flag;
 	char nbMessages;
 	NetMessage messages[MAXMESSAGEPERPACKET];
 }
@@ -101,13 +122,17 @@ typedef struct
 	int lg;
 	int majRev;
 	int minRev;
-	int reserve1[50];
-	short decor[100][100];
-	short bigDecor[100][100];
-	char balleTraj[100][13];
-	char moveTraj[100][13];
-	MoveObject moveObject[200];
-	int reserve2[50];
+
+	short reseve1[100];
+
+	short decor[MAXCELX][MAXCELY];
+	short bigDecor[MAXCELX][MAXCELY];
+	char balleTraj[TRAJBYTEX][MAXCELY];
+	char moveTraj[TRAJBYTEX][MAXCELY];
+	MoveObject moveObject[MAXMOVEOBJECT];
+
+	short reseve2[100];
+
 	POINT posDecor;
 	POINT dimDecor;
 	int phase;
@@ -116,12 +141,16 @@ typedef struct
 	int region;
 	int time;
 	char missionTitle[100];
-	int reserve3[50];
+
+	short reseve3[100];
+
 	int nbRankCaisse;
-	int rankCaisse[200];
+	int rankCaisse[MAXMOVEOBJECT];
 	int nbLinkCaisse;
-	int linkCaisse[200];
-	int reserve4[50];
+	int linkCaisse[MAXMOVEOBJECT];
+
+	short reseve4[100];
+
 	POINT blupiPos;
 	POINT blupiValidPos;
 	int blupiAction;
@@ -168,51 +197,66 @@ typedef struct
 	BOOL blupiEcrase;
 	int blupiTimeNoAsc;
 	int blupiDynamite;
-	int reserve5[41];
-	POINT blupiStartPos[4];
-	int blupiStartDir[4];
-	int reserve6[50];
+
+	short reseve5[82];
+
+	POINT blupiStartPos[MAXTEAM];
+	int blupiStartDir[MAXTEAM];
+
+	short reseve6[100];
+
 	BOOL jaugeHide[2];
 	BOOL jaugeType[2];
 	BOOL jaugeLevel[2];
 	int blupiLevel;
 	int energyUnused;
-	int reserve7[50];
-	BOOL bHelicoMarch;
-	BOOL bHelicoStop;
-	BOOL bJeepMarch;
-	BOOL bJeepStop;
-	int reserve8[50];
+
+	short reseve7[100];
+
+	BOOL playHelicoHigh;
+	BOOL playHelicoLow;
+	BOOL playJeepHigh;
+	BOOL playJeepLow;
+
+	short reseve8[100];
+
 	BOOL bFoundCle;
 	BOOL bPrivate;
 	BOOL bCheatDoors;
 	BOOL bSuperBlupi;
 	BOOL bDrawSecret;
 	BOOL bJoystick;
-	int idklol;
+	BOOL bDemoPlay;
 	int mission;
 	char doors[200];
 	int nbVies;
 	int nbTresor;
 	int totalTresor;
 	int goalPhase;
-	int reserve9[50];
-	int d8f8;
+
+	short reseve9[100];
+
+	BOOL scrollFollow;
 	POINT scrollPoint;
 	POINT scrollAdd;
-	int reserve10[50];
+
+	short reseve10[100];
+
 	int voyageIcon;
 	int voyageChannel;
 	int voyagePhase;
 	int voyageTotal;
 	POINT voyageStart;
 	POINT voyageEnd;
-	int reserve11[50];
+
+	short reseve11[100];
+
 	int decorAction;
 	int decorPhase;
-	int reserve12[50];
+
+	short reseve12[100];
 }
-DescSave;
+DescGameFile;
 
 class CDecor
 {
@@ -238,7 +282,7 @@ public:
 	void	Build(RECT rect);
 	void	DrawInfo();
 	POINT	DecorNextAction();
-	void	SetInput(int keys);
+	void	KeyChange(int keys);
 	void	SetJoystickEnable(BOOL bJoystick);
 	void	SetDemoPlay(BOOL param_1);
 	void	PlaySound(int sound, POINT pos, BOOL bLocal);
@@ -256,9 +300,9 @@ public:
 	int		GetNbVies();
 	void	SetNbVies(int nbVies);
 	BOOL	GetPause();
-	void	SetPause(BOOL bPause);
-	void	InitializeDoors(BYTE *doors);
-	void	MemorizeDoors(BYTE* doors);
+	void	ChangePause(BOOL bPause);
+	void	GetDoors(BYTE *doors);
+	void	SetDoors(BYTE* doors);
 	void	SetAllMissions(BOOL bAllMissions);
 	void	CheatAction(int cheat);
 	BOOL	GetSuperBlupi();
@@ -307,7 +351,7 @@ public:
 	BOOL	IsBlocIcon(int icon);
 	BOOL	IsVentillo(POINT pos);
 	void	ModifDecor(POINT pos, int icon, BOOL bMulti=TRUE);
-	BOOL	IsRightBorder(POINT cel, POINT offset);
+	BOOL	IsRightBorder(int x, int y, int dx, int dy);
 	BOOL	IsFromage(POINT cel);
 	BOOL	IsGrotte(POINT cel);
 	void	AdaptMidBorder(POINT cel);
@@ -316,7 +360,7 @@ public:
 	// DecDesign.cpp
 	POINT	ScreenPosToCelPos(POINT pos);
 	void	SetCelHiliFromScreenPos(POINT pos);
-	void	SetFieldCC38AndStuff(int _foo, int _bar);
+	void	SetIconLiftAndStuff(int _foo, int _bar);
 	void	DeleteCel(POINT cel);
 	void	PlaceDecor(short *pCel, int *pTable, int *pLastIndex, int fwKeys, BOOL bMix, BOOL bRand);
 	void	PlaceDecor1(POINT cel, int index, int fwKeys, BOOL bMix);
@@ -418,8 +462,8 @@ public:
 	BOOL	Read(int gamer, int mission, BOOL bUser);
 	BOOL	SomethingMissionPath(int gamer, int mission, BOOL bUser);
 	BOOL	CurrentWrite(int gamer, int mission, BOOL bUser=FALSE);
-	BOOL	CurrentRead(int gamer, int mission, BOOL *pbMission, BOOL *pbPrivate);
-	BOOL	MissionStart(int gamer, int mission, char* param3);
+	BOOL	CurrentRead(int gamer, int mission, int *pMission, BOOL *pbPrivate);
+	BOOL	FileExist(int gamer, int mission, char* param3);
 
 	BOOL	SearchWorld(int world, POINT *cel, POINT *newBlupiPos);
 	BOOL	SearchDoor(int n, POINT *cel);
@@ -457,7 +501,7 @@ protected:
 	POINT       m_dimDecor;
 	POINT       m_posCelHili;
 	POINT		m_dimCelHili;
-	int			m_2ndPositionCalculationSlot;
+	int			m_liftEnd;
 	int		    m_phase;
 	int         m_term;
 	int			m_music;
@@ -569,7 +613,7 @@ protected:
 	int         m_totalTresor;
 	int			m_goalPhase;
 	int			m_detectIcon;
-	int			m_D8F8;
+	BOOL			m_scrollFollow;
 	POINT       m_scrollPoint;
 	POINT       m_scrollAdd;
 	int         m_voyageIcon;

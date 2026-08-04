@@ -33,21 +33,14 @@ typedef struct
 {
 	short	majRev;
 	short	minRev;
-	short	bSchool;
-	short	bPrivate;
-	short	world;
-	short	skill;
-	short	reserve1[99];
+	short	reserve[100];
 }
 DemoHeader;
 
 typedef struct
 {
-	int		time;
+	short	time;
 	short	input;
-	UINT	message;
-	WPARAM	wParam;
-	LPARAM	lParam;
 }
 DemoEvent;
 
@@ -67,41 +60,36 @@ public:
 	int		GetWorld();
 	int		GetWorldGroup();
 	void	SetMission(int index);
-	int		GetPhysicalWorld();
-	int		GetImageWorld();
-	BOOL	IsHelpHide();
 	BOOL	ChangePhase(UINT phase);
 	BOOL	LoadImageFromDisc();
 	UINT    GetPhase();
 	void	MovieToStart();
-	BOOL	NetworkNuggets(int fuck);
-	void	HandleInputs();
 	void	ReadInput();
 	void	TryInsert();
 	//void	SomethingUserMissions(LPCSTR lpFileName, LPCSTR thing);
 	BOOL	CopyMission(char* pMission, char* pFile);
 	void	RestoreGame();
-	int		MissionBack();
-	void	TableSomething();
 
 	int		GetButtonIndex(int button);
 	int		GetState(int button);
 	void	SetState(int button, int state);
 	BOOL	GetEnable(int button);
-	void	SetEnable(int button, int bEnable);
-	void	SetIconMenu(int button, int bSomething);
+	void	SetEnable(int button, BOOL bEnable);
+	BOOL	GetDemo(int button);
+	void	SetDemo(int button, BOOL bDemo);
+	void	SetIconMenu(int button, int* pIcons, int nbMenu);
 	BOOL	GetHide(int button);
 	void	SetHide(int button, BOOL bHide);
 	int		GetMenu(int button);
 	void	SetMenu(int button, int menu);
-	void	SomethingDecor();
 	BOOL	IsMouseRelease();
+	void	AddUserExportPath(char* dst, char* pFileName);
 
-	void	NetSetPause(BOOL bPause, BOOL bMulti);
+	void	ChangePause(BOOL bPause, BOOL bMulti);
 	void	NetSendLobby();
+	void	DrawMap();
 
 	BOOL	DrawButtons();
-	BOOL	TextSomething();
 	int		MousePosToSprite(POINT pos);
 	void	MouseSprite(POINT pos);
 	void	WaitMouse(BOOL bWait);
@@ -110,8 +98,6 @@ public:
 	POINT	GetLastMousePos();
 	BOOL	TreatEvent(UINT message, WPARAM wParam, LPARAM lParam);
 	BOOL	TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam);
-
-	void	DecorAutoShift(POINT pos);
 	
 	BOOL	StartMovie(char *pFilename);
 	void	StopMovie();
@@ -123,19 +109,16 @@ public:
 	int		GetSpeed();
 	BOOL	GetPause();
 	void	GetDoors(int doors);
-	BOOL	IsShift();
 	BOOL    IsMulti();
 	BOOL	IsPrivate();
 
 	void	DemoStep();
-	void	DebugDisplay(char m);
 
 	void	IntroStep();
 	void	SetNbVies(int lives);
 
 	void	ReadAll();
-	BOOL	SaveState(int rank);
-	void	SomethingUserMissions(char* lpFilename, LPCSTR fileSomething);
+	void	AddUserExportPath(char* lpFilename, LPCSTR fileSomething);
 
 	BOOL	ClearGamer(int gamer);
 
@@ -145,7 +128,6 @@ protected:
 	BOOL	EventButtons(UINT message, WPARAM wParam, LPARAM lParam);
 	BOOL	MouseOnButton(POINT pos);
 	int		SearchPhase(UINT phase);
-	void	DecorShift(int dx, int dy);
 
 	void	ChangeButtons(int message);
 	
@@ -160,10 +142,6 @@ protected:
 	BOOL	WriteInfo(int gamer);
 	BOOL	ReadInfo(int gamer);
 	BOOL	LoadState(BOOL save);
-	void	TryPhase();
-	void	UnTryPhase();
-	int		GetTryPhase();
-	BOOL	ReadPlayer();
 	void	PutTextInputBox(POINT pos);
 	
 
@@ -173,23 +151,24 @@ protected:
 	void	DemoPlayStop();
 	void	DemoRecEvent();
 
+	void	ChatFlush();
+	void	ChatPop();
+	void	ChatPush(char* str);
+	void	ChatSend();
+	BOOL	TreatTextInput(UINT message, WPARAM wParam, LPARAM lParam);
+	BOOL	TextInputDelete();
+
 	//		Network Functions
 	BOOL	NetCreate(int session);
 	BOOL	NetEnumSessions();
 	int		NetSearchPlayer(DPID dpid);
 	void	NetStartPlay();
-	void	NetSend(int message, USHORT data);
+	void	NetSendBarePacket(int message, short data);
 	void	NetDraw();
-	void	ChatSend();
-	void	ChatPush(char* str);
-	void	ChatPop();
-	void	ChatFlush();
 
 	void	MouseRelease();
 	void	MouseCapture();
-	int		GameSave(int save);
 
-	void	DrawMap();
 	BOOL	CheckWorld1();
 	void	NetAdjustLobbyButtons();
 
@@ -198,126 +177,88 @@ protected:
 
 
 protected:
-	int         m_speed;
-	int         m_exercice;
-	int			m_quicksaveIndex;
-	int         m_mission;
-	char		m_gamerName[100];
-	char		m_gamerNameList[MAXGAMER][100];
-	BOOL		m_gamerExist[MAXGAMER];
-	int			m_inputDeviceIndex;
-	char        m_inputDeviceNames[4][MAX_PATH];
-	int			m_menuIndex;
-	int			m_choiceIndex;
-	int			m_saveIndex;
-	int			m_menuDecor[11];
-	BOOL		m_bMouseRelease;
-	int         m_private;
-	int 		m_bNamesExist[MAXGAMER];
-	int			m_fileIndex;
-	int         m_maxMission;
-	int         m_phase;
-	int         m_index;
-	int			m_playerIndex;
-	BOOL        m_bSchool;
-	BOOL        m_bPrivate;
-	BOOL		m_bDrawMap;
-	BOOL 		m_bMulti;
-	BOOL        m_bBuildOfficialMissions;
-	BOOL        m_bFullScreen;
-	int         m_mouseType;
-	HWND        m_hWnd;
-	CPixmap*    m_pPixmap;
-	CDecor*     m_pDecor;
-	CSound*     m_pSound;
-	CMovie*		m_pMovie;
-	CNetwork* 	m_pNetwork;
-	char		m_movieToStart[MAX_PATH];
-	int			m_phaseAfterMovie;
-	CButton		m_buttons[MAXBUTTON];
-	int			m_lastFloor[MAXBUTTON];
-	int			m_lastObject[MAXBUTTON];
-	int			m_lastHome[MAXBUTTON];
-	BOOL		m_bRunMovie;
-	BOOL		m_bBuildModify;
-	CJauge		m_jauges[2];
-	CMenu		m_menu;
-	BOOL		m_bMenu;
-	POINT		m_menuPos;
-	int			m_menuNb;
-	int			m_menuButtons[MAXBUTTON];
-	int			m_menuErrors[MAXBUTTON];
-	int			m_menuPerso;
-	POINT		m_menuCel;
-	POINT		m_oldMousePos;
-	BOOL		m_bMousePress;
-	BOOL		m_bMouseDown;
-	BOOL		m_bHili;
-	int			m_fileWorld[10];
-	int			m_fileTime[10];
-	POINT		m_posToolTips;
-	char		m_textToolTips[50];
-	char		m_textToolTips2[50];
-	int			m_mouseSprite;
-	BOOL		m_bDisableMouse;
-	BOOL		m_bWaitMouse;
-	BOOL		m_bHideMouse;
-	BOOL		m_bShowMouse;
-	int			m_rankCheat;
-	int			m_posCheat;
-	BOOL		m_bMovie;
-	BOOL		m_bSpeed;
-	BOOL		m_bHelp;
-	BOOL		m_bAllMissions;
-	BOOL		m_bChangeCheat;
-	int			m_scrollSpeed;
-	BOOL		m_bPause;
-	BOOL		m_bShift;
-	int			m_shiftPhase;
-	POINT		m_shiftVector;
-	POINT		m_shiftOffset;
-	char		m_libelle[1000];
-	char        m_filenameBuffer[100][256];
-	int			m_tryPhase;
-	int			m_tryInsertCount;
-	POINT		m_posInfoButton;
-	POINT		m_posHelpButton;
-	BOOL		m_bHiliInfoButton;
-	BOOL		m_bHiliHelpButton;
-	BOOL		m_bInfoHelp;
-	BOOL		m_bDemoRec;
-	BOOL		m_bDemoPlay;
-	DemoEvent*	m_pDemoBuffer;
-	int			m_demoTime;
-	int			m_demoIndex;
-	int			m_demoEnd;
-	int			m_demoNumber;
-	BOOL		m_bCtrlDown;
-	POINT		m_debugPos;
-	int			m_introTime;
-	int 		m_joyID;
-	int 		m_gamer;
-	int 		m_textHiliStart;
-	int 		m_textHiliEnd;
-	int 		m_textCursorIndex;
-	char 		m_textInput[100];
-	char 		m_pPlayerName[100];
-	int 		m_lives;
-	int 		m_multi;
-	HINSTANCE	m_hInstance;
-	char		m_chatZone[100][5];
-	char 		m_text[100];
-	int			m_keyPress;
-
-	int			m_choicePageOffset;
-	int			m_nbChoices;
-	int			m_0008;
-	int			m_6D30;
-	int			m_96B4;
-	int			m_nbVies;
+	int m_joyIndex;
+	int m_joyID;
+	int m_nbJoy;
+	char m_joyNames[10][100];
+	int m_joyIDList[10];
+	int m_gamer;
+	int m_textHiliStart;
+	int m_textHiliEnd;
+	int m_textCursorIndex;
+	char m_textInput[100];
+	char m_name[100];
+	char m_names[10][100];
+	BOOL m_bNamesExist[10];
+	char m_filenameBuffer[100][256];
+	int m_nbFiles;
+	int m_filePageOffset;
+	int m_fileIndex;
+	int m_saveIndex;
+	int m_nbVies;
+	int m_speed;
+	int m_mission;
+	int m_private;
+	int m_multi;
+	UINT m_phase;
+	int m_index;
+	int m_6d30;
+	BOOL m_bDrawMap;
+	BOOL m_bPrivate;
+	BOOL m_bMulti;
+	BOOL m_bBuildOfficialMissions;
+	BOOL m_bFullScreen;
+	int m_mouseType;
+	HINSTANCE m_hInstance;
+	HWND m_hWnd;
+	CPixmap* m_pPixmap;
+	CDecor* m_pDecor;
+	CSound* m_pSound;
+	CNetwork* m_pNetwork;
+	CMovie* m_pMovie;
+	char m_movieToStart[260];
+	UINT m_phaseAfterMovie;
+	CButton m_buttons[40];
+	BOOL m_bRunMovie;
+	int m_keyPress;
+	CMenu m_menu;
+	BOOL m_96b4;
+	byte m_96b8[344];
+	int m_menuIndex;
+	int m_menuDecor[11];
+	byte m_9840[32];
+	POINT m_oldMousePos;
+	BOOL m_bMousePress;
+	BOOL m_bHili;
+	int m_fileWorld[10];
+	int m_fileTime[10];
+	POINT m_posToolTips;
+	char m_textToolTips[50];
+	char m_textToolTips2[50];
+	int m_mouseSprite;
+	BOOL m_bWaitMouse;
+	BOOL m_bHideMouse;
+	BOOL m_bDisableMouse;
+	BOOL m_bShowMouse;
+	BOOL m_bMouseRelease;
+	int m_rankCheat;
+	int m_posCheat;
+	BOOL m_bMovie;
+	BOOL m_9950;
+	BOOL m_bAllMissions;
+	BOOL m_bHiliInfoButton;
+	UINT m_tryPhase;
+	int m_tryInsertCount;
+	BOOL m_bDemoRec;
+	BOOL m_bDemoPlay;
+	DemoEvent* m_pDemoBuffer;
+	int m_demoTime;
+	int m_demoIndex;
+	int m_demoEnd;
+	int m_demoNumber;
+	int m_introTime;
+	BOOL m_bInfoHelp;
+	char m_chatZone[6][100];
 };
-
-extern
-int		DirectoryThing(LPCSTR filename);
 
 #endif

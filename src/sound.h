@@ -6,7 +6,7 @@
 #include "dsound.h"
 #include <stdio.h>
 
-#if _BASS && !_LEGACY
+#if USE_BASS && !LEGACY_CODE
 #include "bass.h"
 #include "bassmidi.h"
 #endif
@@ -67,7 +67,7 @@ protected:
 	LPDIRECTSOUND           m_lpDS;
 	LPDIRECTSOUNDBUFFER     m_lpDSB[MAXSOUND];
 	short                   m_channelBlupi[MAXBLUPI];
-#if _BASS && !_LEGACY
+#if USE_BASS && !LEGACY_CODE
 	HSTREAM					m_hBassStream;
 #else
 	UINT                    m_MidiDeviceID;

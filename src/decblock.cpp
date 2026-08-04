@@ -9,11 +9,7 @@
 
 BOOL CDecor::BlitzActif(POINT cel)
 {
-	if (m_phase == WM_PHASE_BUILD) {
-		//TODO: rewrite this like a human
-		int foo = m_time >> 31;
-		return 1 - (((m_time ^ foo) - foo & 1 ^ foo) == foo);
-	}
+	if (m_phase == WM_PHASE_BUILD) return !(m_time & 1);
 
 	POINT pos = { cel.x * DIMOBJX, cel.y * DIMOBJY };
 
@@ -403,26 +399,24 @@ BOOL CDecor::IsSurfWater(POINT pos)
 	{
 		return FALSE;
 	}
-	int icon = m_decor[(pos.x + 30) / 64][pos.y / DIMOBJY].icon;
-	int icon2 = m_decor[(pos.x + 30) / 64][(pos.y + BLUPISURF) / 64].icon;
+	int icon = m_decor[(pos.x + 30) / DIMOBJX][pos.y / DIMOBJY].icon;
+	int icon2 = m_decor[(pos.x + 30) / DIMOBJX][(pos.y + BLUPISURF) / DIMOBJY].icon;
 	return icon != 92 && icon2 == 92;
 }
 
 BOOL CDecor::IsDeepWater(POINT pos)
 {
-	int num = (pos.x + 30) / 64;
-	int num2 = pos.y / DIMOBJY;
-	if (num < 0 || num >= 100 || num2 < 0 || num2 >= 100)
-	{
-		return FALSE;
-	}
-	int icon = m_decor[num][num2].icon;
+	POINT cel;
+	cel.x = (pos.x + 30) / DIMOBJX;
+	cel.y = pos.y / DIMOBJY;
+	if (!IsValidCel(cel)) return FALSE;
+	int icon = m_decor[cel.x][cel.y].icon;
 	return icon == 91 || icon == 92;
 }
 
 BOOL CDecor::IsOutWater(POINT pos)
 {
-	int icon = m_decor[(pos.x + 30) / 64][(pos.y + 30) / 64].icon;
+	int icon = m_decor[(pos.x + DIMBLUPIX / 2) / DIMOBJX][(pos.y + DIMBLUPIY / 2) / DIMOBJY].icon;
 	return icon != 91 && icon != 92 && IsPassIcon(icon);
 }
 
@@ -540,44 +534,255 @@ BOOL CDecor::IsVentillo(POINT pos)
 }
 
 void CDecor::ModifDecor(POINT pos, int icon, BOOL bMulti)
-{// TODO: this
-	int icon2 = m_decor[pos.x / DIMOBJX][pos.y / DIMOBJY].icon;
-	if (icon == -1 && icon >= 126 && icon2 <= 137)
-	{
-
-	}
+{
+	NetMessage message;
 	m_decor[pos.x / DIMOBJX][pos.y / DIMOBJY].icon = icon;
+	if (bMulti)
+	{
+		message.type = PK_MODIFDECOR;
+		message.posX = pos.x;
+		message.posY = pos.y;
+		message.decorIcon = icon;
+		NetMessagePush(&message);
+	}
 }
 
-BOOL CDecor::IsRightBorder(POINT pos, POINT offset)
+BOOL CDecor::IsRightBorder(int x, int y, int dx, int dy)
 {
-	int icon;
-
-	if (pos.x >= 0
-		&& pos.x < (m_dimDecor.x != 0 ? 100 : 10)
-		&& pos.y >= 0
-		&& pos.y < (m_dimDecor.y != 0 ? 100 : 8))
+	int num = (m_dimDecor.x != 0) ? 100 : 10;
+	int num2 = (m_dimDecor.y != 0) ? 100 : 8;
+	if (x < 0 || x >= num || y < 0 || y >= num2)
 	{
-		icon = m_decor[offset.x][100 * pos.x + pos.y + offset.y].icon;
-		if (icon >= 386 && icon <= 397 || icon == 400)
+		return TRUE;
+	}
+	int icon = m_decor[x + dx][y + dy].icon;
+	if (icon < 386 || icon > 397)
+	{
+		switch (icon)
 		{
-			int icon2 = m_decor[pos.x][pos.y].icon;
-			return icon2 >= 386 && icon2 <= 397 || icon2 == 400;
-		}
-		if (icon >= 250 && icon <= 260)
-		{
-			int icon3 = m_decor[pos.x][pos.y].icon;
-			return icon3 >= 250 && icon <= 260;
-		}
-		int num = m_decor[pos.x][pos.y].icon;
-
-		switch (num)
-		{
-
+		case 245:
+		case 400:
+			break;
+		case 250:
+		case 251:
+		case 252:
+		case 253:
+		case 254:
+		case 255:
+		case 256:
+		case 257:
+		case 258:
+		case 259:
+		case 260:
+			icon = m_decor[x][y].icon;
+			if (icon >= 250)
+			{
+				return icon <= 260;
+			}
+			return FALSE;
+		default:
+			icon = m_decor[x][y].icon;
+			switch (icon)
+			{
+			case -1:
+				return FALSE;
+			case 32:
+			case 33:
+			case 34:
+				return FALSE;
+			case 68:
+			case 92:
+				return (dy != -1);
+			case 317:
+				return (dy != 1);
+			case 19:
+			case 21:
+			case 25:
+			case 26:
+			case 28:
+				return (dy != 1);
+			case 27:
+				return (dx == 0);
+			case 45:
+			case 46:
+			case 47:
+				return (dy != 1);
+			default:
+				switch (icon)
+				{
+				case 15:
+				case 16:
+				case 75:
+				case 89:
+				case 90:
+				case 155:
+					return (dx != -1 && dy != 1);
+				case 17:
+				case 18:
+				case 74:
+				case 87:
+				case 88:
+				case 154:
+					return (dx != 1 && dy != 1);
+				case 76:
+				case 77:
+				case 199:
+				case 200:
+					return (dx == 0);
+				case 110:
+				case 111:
+				case 112:
+				case 113:
+				case 114:
+				case 115:
+				case 116:
+				case 117:
+				case 118:
+				case 119:
+				case 120:
+				case 121:
+				case 122:
+				case 123:
+				case 124:
+				case 125:
+					return FALSE;
+				default:
+					switch (icon)
+					{
+					case 126:
+						return (dx == 1);
+					case 129:
+						return (dx == -1);
+					case 132:
+						return (dy == 1);
+					case 135:
+						return (dy == -1);
+					case 139:
+					case 140:
+					case 141:
+					case 142:
+					case 143:
+						return FALSE;
+					default:
+						switch (icon)
+						{
+						case 138:
+							return (dy == -1);
+						case 202:
+							return FALSE;
+						case 107:
+						case 108:
+						case 109:
+						case 157:
+							return (dx != 0);
+						default:
+							switch (icon)
+							{
+							case 309:
+							case 310:
+							case 410:
+							case 411:
+							case 412:
+							case 413:
+							case 414:
+							case 415:
+							case 416:
+							case 417:
+							case 418:
+							case 419:
+							case 420:
+								break;
+							default:
+								switch (icon)
+								{
+								case 182:
+								case 183:
+									return (dy != 0);
+								case 334:
+								case 335:
+								case 336:
+									return (dy != 0);
+								default:
+									if (icon >= 250 && icon <= 260)
+									{
+										return FALSE;
+									}
+									if (icon >= 264 && icon <= 282)
+									{
+										return FALSE;
+									}
+									switch (icon)
+									{
+									case 378:
+										return FALSE;
+									case 404:
+									case 410:
+										return FALSE;
+									case 421:
+									case 422:
+									case 423:
+									case 424:
+									case 425:
+									case 426:
+									case 427:
+									case 428:
+									case 429:
+									case 430:
+									case 431:
+									case 432:
+									case 433:
+									case 434:
+									case 435:
+									case 436:
+									case 437:
+									case 438:
+									case 439:
+									case 440:
+										return (dy != 0);
+									default:
+										return TRUE;
+									}
+								}
+							}
+							break;
+						case 158:
+						case 159:
+						case 160:
+						case 161:
+						case 162:
+						case 163:
+						case 164:
+						case 165:
+						case 166:
+						case 167:
+						case 168:
+						case 169:
+						case 170:
+						case 171:
+						case 172:
+						case 173:
+						case 174:
+						case 175:
+						case 176:
+						case 177:
+						case 178:
+						case 179:
+						case 180:
+						case 181:
+							break;
+						}
+						return (dy == 1);
+					}
+				}
+			}
 		}
 	}
-
-	return FALSE; // temp.
+	icon = m_decor[x][y].icon;
+	if ((icon < 386 || icon > 397) && icon != 400)
+	{
+		return icon == 245;
+	}
+	return TRUE;
 }
 
 
@@ -602,19 +807,19 @@ void CDecor::AdaptMidBorder(POINT cel)
 	if (!IsValidCel(cel)) return;
 
 	int num = 15;
-	if (!IsRightBorder(POINT( cel.x, cel.y + 1 ), POINT( 0, -1 )))
+	if (!IsRightBorder(cel.x, cel.y + 1, 0, -1 ))
 	{
 		num &= ~1;
 	}
-	if (!IsRightBorder(POINT( cel.x, cel.y + 1 ), POINT( 0, 1 )))
+	if (!IsRightBorder(cel.x, cel.y + 1, 0, 1 ))
 	{
 		num &= ~2;
 	}
-	if (!IsRightBorder(POINT( cel.x + 1, cel.y ), POINT( -1, 0 )))
+	if (!IsRightBorder(cel.x + 1, cel.y, -1, 0 ))
 	{
 		num &= ~4;
 	}
-	if (!IsRightBorder(POINT( cel.x - 1, cel.y ), POINT( 1, 0 )))
+	if (!IsRightBorder(cel.x - 1, cel.y, 1, 0 ))
 	{
 		num &= ~8;
 	}

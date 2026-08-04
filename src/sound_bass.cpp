@@ -3,7 +3,7 @@
 
 #include "def.h"
 
-#if _BASS && !_LEGACY
+#if USE_BASS && !LEGACY_CODE
 #include <dsound.h>
 #include <stdio.h>
 #include "sound.h"

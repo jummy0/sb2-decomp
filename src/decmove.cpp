@@ -8,15 +8,13 @@
 
 void CDecor::MoveObjectPollution()
 {
-	POINT blupiPos = m_blupiPos;
-	POINT pos = { 0, 0 };
-	BOOL bPollution;
-	int num = 20;
-	bPollution = FALSE;
-	if (m_blupiAction == ACTION_TURN)
-	{
-		return;
-	}
+	POINT pos = m_blupiPos;
+	POINT offset = { 0, 0 };
+	BOOL bPollution = FALSE;
+	int speed = 20;
+
+	if (m_blupiAction == ACTION_TURN) return;
+
 	if (m_blupiHelico)
 	{
 		if (m_blupiVitesse.y < -5)
@@ -50,23 +48,105 @@ void CDecor::MoveObjectPollution()
 		{
 			return;
 		}
-		pos.x = 22;
+		offset.x = 22;
 		bPollution = TRUE;
 	}
 	if (m_blupiOver)
 	{
-		// more
+		if (m_keyPress & (KEY_JUMP | KEY_UP))
+		{
+			if (m_time % 20 != 0 &&
+				m_time % 20 != 2 &&
+				m_time % 20 != 5 &&
+				m_time % 20 != 8 &&
+				m_time % 20 != 11 &&
+				m_time % 20 != 13 &&
+				m_time % 20 != 14 &&
+				m_time % 20 != 18)
+			{
+				return;
+			}
+			speed = 58;
+			offset.x = Random(-10, 10);
+			offset.y = 22;
+		}
+		else
+		{
+			if (m_time % 50 != 0 &&
+				m_time % 50 != 12 &&
+				m_time % 50 != 30)
+			{
+				return;
+			}
+			speed = 20;
+			offset.x = 30;
+		}
+		bPollution = TRUE;
 	}
+	if (m_blupiJeep)
+	{
+		if (m_blupiVitesse.x == 0)
+		{
+			if (m_blupiPhase % 50 != 0 &&
+				m_blupiPhase % 50 != 12 &&
+				m_blupiPhase % 50 != 20 &&
+				m_blupiPhase % 50 != 35)
+			{
+				return;
+			}
+		}
+		else if (m_blupiPhase % 20 != 0 &&
+			m_blupiPhase % 20 != 3 &&
+			m_blupiPhase % 20 != 5 &&
+			m_blupiPhase % 20 != 11 &&
+			m_blupiPhase % 20 != 15)
+		{
+			return;
+		}
+		offset.x = 32;
+		bPollution = TRUE;
+	}
+	if (m_blupiTank)
+	{
+		if (m_blupiVitesse.x == 0)
+		{
+			if (m_blupiPhase % 50 != 0 &&
+				m_blupiPhase % 50 != 15 &&
+				m_blupiPhase % 50 != 28)
+			{
+				return;
+			}
+		}
+		else if (m_blupiPhase % 20 != 0 &&
+			m_blupiPhase % 20 != 4 &&
+			m_blupiPhase % 20 != 12)
+		{
+			return;
+		}
+		offset.x = 35;
+		bPollution = TRUE;
+	}
+
+	if (!bPollution) return;
+
+	if (m_blupiDir == DIR_RIGHT)
+	{
+		pos.x -= offset.x - 5;
+		if (speed < 50) speed = -speed;
+	}
+	else
+	{
+		pos.x += offset.x;
+	}
+	pos.y += offset.y;
+	ObjectStart(pos, TYPE_POLLUTION, speed, TRUE);
 }
 
 void CDecor::MoveObjectPlouf(POINT pos)
 {
 	for (int i = 0; i < MAXMOVEOBJECT; i++)
 	{
-		if (m_moveObject[i].type == TYPE_PLOUF)
-		{
-			return;
-		}
+		if (m_moveObject[i].type == TYPE_PLOUF) return;
 	}
 	pos.y -= 45;
 	PlaySound(SOUND_PLOUF, pos);
@@ -77,10 +157,7 @@ void CDecor::MoveObjectTiplouf(POINT pos)
 {
 	for (int i = 0; i < MAXMOVEOBJECT; i++)
 	{
-		if (m_moveObject[i].type == TYPE_TIPLOUF)
-		{
-			return;
-		}
+		if (m_moveObject[i].type == TYPE_TIPLOUF) return;
 	}
 	if (m_blupiDir == DIR_RIGHT)
 	{
@@ -335,7 +412,7 @@ BOOL CDecor::ObjectStart(POINT pos, int type, int speed, BOOL bMulti)
 	if (bMulti)
 	{
 		NetMessage msg;
-		msg.type = MESS_OBJECTSTART;
+		msg.type = PK_OBJECTSTART;
 		msg.data1 = speed;
 		msg.data2 = pos.x;
 		msg.data3 = pos.y;
@@ -357,7 +434,7 @@ BOOL CDecor::ObjectDelete(POINT pos, int type, BOOL bMulti)
 	m_moveObject[num].type = 0;
 	if (bMulti)
 	{
-		msg.type = MESS_OBJECTDELETE;
+		msg.type = PK_OBJECTDELETE;
 		msg.data1 = 0;
 		msg.data2 = pos.x;
 		msg.data3 = pos.y;

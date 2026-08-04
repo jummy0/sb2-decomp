@@ -33,7 +33,14 @@
 #define TITLE		"Blupi"
 #endif
 
+// If FALSE, use the primitive SetTimer method for frame time (like Planet Blupi)
+// If TRUE, use the more accurate (yet still deprecated) timeSetEvent method from Windows Multimedia.
+// default: TRUE
 #define MMTIMER     TRUE
+
+// If TRUE, use an incomplete multithreading model
+// I don't actually remember where this originates from. Oops!
+// default: FALSE
 #define THREAD		FALSE
 
 // Variables Globals
@@ -60,6 +67,14 @@ MMRESULT    g_updateTimer;			// timer général
 BOOL		g_bActive = TRUE;		// is application active ?
 BOOL		g_bTermInit = FALSE;	// initialisation en cours
 int			g_timer;
+
+#if THREAD
+HANDLE g_hScreenMutex;
+HANDLE g_hRunMutex;
+int g_threadNr;
+DWORD g_threadID;
+HANDLE g_hThread;
+#endif // THREAD
 
 UINT		g_lastPhase = 999;
 
@@ -93,7 +108,7 @@ BOOL ReadConfig(LPSTR lpCmdLine)
 	fclose(file);
 
 
-#if _CD
+#if REQUIRE_CD
 	pText = strstr(buffer, "CD-Rom=");
 	if (pText == NULL)
 	{
@@ -261,7 +276,7 @@ void UpdateFrame(void)
 
 	if (phase == WM_PHASE_INIT)
 	{
-		g_pEvent->DemoStep();  // d?marre ?v. d?mo automatique
+		g_pEvent->DemoStep();  // démarre év. démo automatique
 	}
 
 	if (phase == WM_PHASE_PLAYMOVIE ||
@@ -719,10 +734,10 @@ static BOOL DoInit(HINSTANCE hInstance, LPSTR lpCmdLine, int nCmdShow)
 		sx = GetSystemMetrics(SM_CXSCREEN);
 		sy = GetSystemMetrics(SM_CYSCREEN);
 
-		SetRect(&WindowRect, (sx - LXIMAGE) / 2, (sy - LYIMAGE) / 2,
-			(sx + LXIMAGE) / 2, (sy + LYIMAGE) / 2);
+		SetRect(&WindowRect, (sx - LXIMAGE * SCALE_FACTOR) / 2, (sy - LYIMAGE * SCALE_FACTOR) / 2,
+			(sx + LXIMAGE * SCALE_FACTOR) / 2, (sy + LYIMAGE * SCALE_FACTOR) / 2);
 
-#if _LEGACY
+#if LEGACY_CODE
 		// Old behavior is semantically incorrect.
 		// The game window becomes too short on modern versions of Windows.
 		AdjustWindowRect(&WindowRect, WS_POPUPWINDOW | WS_CAPTION, TRUE);
@@ -736,7 +751,7 @@ static BOOL DoInit(HINSTANCE hInstance, LPSTR lpCmdLine, int nCmdShow)
 			NAME,
 			TITLE,
 			WS_POPUPWINDOW | WS_CAPTION | WS_VISIBLE,
-			(sx - LXIMAGE) / 2, (sy - LYIMAGE) / 2,
+			(sx - LXIMAGE * SCALE_FACTOR) / 2, (sy - LYIMAGE * SCALE_FACTOR) / 2,
 			WindowRect.right - WindowRect.left,
 			WindowRect.bottom - WindowRect.top,
 			HWND_DESKTOP,
@@ -820,6 +835,33 @@ static BOOL DoInit(HINSTANCE hInstance, LPSTR lpCmdLine, int nCmdShow)
 	return TRUE;
 }
 
+#if THREAD
+// Thread d'affichage.
+
+static void ThreadDisplay(char* MyID)
+{
+	UINT    phase;
+
+	do
+	{
+		phase = g_pEvent->GetPhase();
+		if (phase == WM_PHASE_PLAY)
+		{
+			// Wait for display to be available, then lock it.
+			WaitForSingleObject(g_hScreenMutex, INFINITE);
+
+			SetDecor();
+			g_pPixmap->Display();
+
+			// Clear screen lock.
+			ReleaseMutex(g_hScreenMutex);
+		}
+	}
+	// Repeat while RunMutex is still taken.
+	while (WaitForSingleObject(g_hRunMutex, 10L) == WAIT_TIMEOUT);
+}
+#endif
+
 int WINAPI WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 					LPSTR lpCmdLine, int nCmdShow)
 {
@@ -867,30 +909,3 @@ int WINAPI WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
 	return msg.wParam;
 }
-
-#if THREAD
-// Thread d'affichage.
-
-static void ThreadDisplay(char* MyID)
-{
-	UINT    phase;
-
-	do
-	{
-		phase = g_pEvent->GetPhase();
-		if (phase == WM_PHASE_PLAY)
-		{
-			// Wait for display to be available, then lock it.
-			WaitForSingleObject(g_hScreenMutex, INFINITE);
-
-			SetDecor();
-			g_pPixmap->Display();
-
-			// Clear screen lock.
-			ReleaseMutex(g_hScreenMutex);
-		}
-	}
-	// Repeat while RunMutex is still taken.
-	while (WaitForSingleObject(g_hRunMutex, 10L) == WAIT_TIMEOUT);
-}
-#endif

@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include "def.h"
 
-// Global Variables
+// Variables globales
 
 HINSTANCE      g_hInstance;
 int            g_lastSprite = 0;
@@ -15,12 +15,14 @@ extern BOOL    g_bFullScreen;
 extern int     g_mouseType;
 extern char    g_CDPath[MAX_PATH];
 
-//Initalize HInstance.
+// Initalise HInstance.
 
 void InitHInstance(HINSTANCE hInstance)
 {
 	g_hInstance = hInstance;
 }
+
+// Affiche un message de debug.
 
 void OutputDebug(const char *pMessage)
 {
@@ -29,10 +31,14 @@ void OutputDebug(const char *pMessage)
 #endif
 }
 
+// Charge un texte dans une ressource.
+
 void LoadString(UINT nID, char *pBuffer, int lgBuffer)
 {
 	LoadString(g_hInstance, nID, pBuffer, lgBuffer);
 }
+
+// Change le lutin de la souris.
 
 void ChangeSprite(int sprite)
 {
@@ -58,20 +64,32 @@ void ChangeSprite(int sprite)
 	g_lastSprite = sprite;
 }
 
+// Conversion de la position de la souris.
+
 POINT ConvLongToPos(LPARAM lParam)
 {
 	POINT   pos;
 
-	pos.x = LOWORD(lParam);
-	pos.y = HIWORD(lParam);
+	pos.x = LOWORD(lParam);  // horizontal position of cursor 
+	pos.y = HIWORD(lParam);  // vertical position of cursor
+
+//	if ( !g_bFullScreen )
+//	{
+//		pos.y -= GetSystemMetrics(SM_CYCAPTION);
+//	}
 
 	return pos;
 }
+
+// Réinitialise le générateus aléatoire.
 
 void InitRandom()
 {
 	srand(1);
 }
+
+// Retourne un nombre aléatoire compris entre
+// deux bornes (inclues).
 
 int Random(int min, int max)
 {
@@ -82,6 +100,8 @@ int Random(int min, int max)
 
 	return (int)n;
 }
+
+// Retourne le nom de dossier en cours.
 
 void GetCurrentDir(char *pName, int lg)
 {
@@ -114,46 +134,47 @@ void GetCurrentDir(char *pName, int lg)
 	}
 }
 
+// Ajoute le chemin permettant de lire un fichier
+// sur le CD-Rom.
+
 void AddCDPath(char *pFilename)
 {
 	char	temp[MAX_PATH];
-	int		lg;
-	BOOL	bDaniel = FALSE;
 
-	if ( g_CDPath[0] == 0 )  return;
-
-	lg = strlen(g_CDPath);
-	if ( lg > 14 && strstr(g_CDPath+lg-14, "\\daniel\\blupi\\") )
-	{
-		bDaniel = TRUE;
-	}
+	if (g_CDPath[0] == '\0') return;
 
 #if _DEMO
 	strcpy(temp, g_CDPath);
 	strcat(temp, pFilename);
 #else
-	if ( !bDaniel &&
-		 (strstr(pFilename, "image08\\") == pFilename ||
-		  strstr(pFilename, "data\\") == pFilename    ||
+	if (strstr(pFilename, "data\\") == pFilename ||
+		  strstr(pFilename, "image\\") == pFilename ||
+		  strstr(pFilename, "image08\\") == pFilename ||
 		  strstr(pFilename, "image16\\") == pFilename ||
-		  strstr(pFilename, "sound\\")) )
+		  strstr(pFilename, "movie\\") )
 	{
+		// decomp: the following is Planet Blupi behavior, but the disassemblies seem to do extra with strlen?
 		strcpy(temp, g_CDPath);
 		strcat(temp, "..\\");
 		strcat(temp, pFilename);
 	}
 	else
 	{
+		// decomp: see above
 		strcpy(temp, g_CDPath);
 		strcat(temp, pFilename);
 	}
 #endif
+
 	strcpy(pFilename, temp);
 }
 
+// Ajoute le chemin permettant de lire un fichier
+// utilisateur.
+
 void AddUserPath(char *pFilename)
 {
-#if _CD || _LEGACY
+#if REQUIRE_CD || LEGACY_CODE
 	char					temp[MAX_PATH];
 	char*					pText;
 	int						pos;
@@ -162,8 +183,7 @@ void AddUserPath(char *pFilename)
 
 	if ( g_CDPath[0] != 0 )  return;
 
-
-
+	// Planet Blupi used different directories for _EGAMES, but Speedy Blupi does not
 	strcpy(temp, "c:\\Speedy Blupi\\");
 
 	att.nLength = sizeof(SECURITY_ATTRIBUTES);
@@ -189,6 +209,14 @@ void AddUserPath(char *pFilename)
 	strcpy(pFilename, temp);
 #endif
 }
+
+//----------------------------------------------------------------------
+// 
+// Function     : TraceErrorDD()
+//
+// Purpose      : Traces an error (DirectDraw)
+//
+//----------------------------------------------------------------------
 
 void TraceErrorDD(HRESULT hErr, const char *sFile, int nLine)
 {       

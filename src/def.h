@@ -5,7 +5,6 @@
 #define DEF_H
 
 #include <windows.h>
-#include <cmath> // ceil
 
 // prevent WinAPI from overriding our functions
 #undef PlaySound
@@ -13,28 +12,30 @@
 #undef GetCharWidth
 
 #define _DEMO			FALSE	// TRUE=demo, FALSE=complet
-#define _EGAMES			FALSE	// TRUE version pour eGames
-#define _SE				FALSE	// TRUE eGames Special Edition
 #define _INTRO			FALSE	// TRUE si images d'introduction
+#define _EGAMES			FALSE	// TRUE version pour eGames
+#define _VALUE			FALSE // TRUE eGames Special Edition
 
-// additional flags
-#define _CD				FALSE	// if TRUE, require the game CD
-#define _BYE			!_EGAMES // if TRUE, show exit image (like _INTRO)
-#define _LEGACY			FALSE	// if TRUE, keep broken/quirky legacy code
-#define _DREAM_IN_SB2	TRUE	// if TRUE, allow Dream blocks in Speedy Blupi 2
-#define _BASS			TRUE	// if TRUE, use BASS audio library instead of DirectSound (wip)
+// additional flags for decomp
+#define REQUIRE_CD				FALSE	// if TRUE, require the game CD
+#define BYE_SCREEN			!_EGAMES // if TRUE, show exit image (like _INTRO)
+#define LEGACY_CODE			FALSE	// if TRUE, keep broken/quirky legacy code
+#define DREAM_IN_SB2	TRUE	// if TRUE, allow Dream blocks in Speedy Blupi 2
+#define USE_BASS			TRUE	// if TRUE, use BASS audio library instead of DirectSound and WinMM (wip, so far only music)
+#define ALLOW_JOYSTICK_DIAGONALS TRUE // if TRUE, amend the old joystick handling to allow diagonal inputs
+#define SCALE_FACTOR 1 // window scale factor. default = 1. decimals ok. looks bad; for dev convenience only.
 
-#define MAXGAMER		8
-#define MAXNETPLAYER	4
-#define MAXTEAM			4
+#define MAXGAMER		8 // maximum save files
+#define MAXNETPLAYER	4 // maximum players connected to a network session
+#define MAXTEAM			4 // maximum teams and blupi colors
 #define MAXNETMESSAGE	20
-#define MAXSESSION		100
+#define MAXSESSION		100 // maximum multiplayer sessions
 #define MAXMOVEOBJECT	200
-#define MAXNOTIF		5
+#define MAXNOTIF		5 // maximum text notifications
 #define MAXFIFOPOS		10
 #define MAXCHAT			6
-#define MAXSAVE			6
-#define MAXDEMO        9999
+#define MAXSAVE			6 // maximum quicksaves
+#define MAXDEMO        10000
 #define MAXINDEX	   20
 #define MAXMESSAGEPERPACKET 5
 
@@ -74,7 +75,7 @@
 #define DIMDECORX		640
 #define DIMDECORY		480
 
-#define TRAJBYTEX		ceil(MAXCELX / 8.0) // bytes to store one row of traj data
+#define TRAJBYTEX		(MAXCELX - 1) / 8 + 1 // bytes to store one row of trajectory data
 
 enum {
 	CHBACK = 0,
@@ -96,40 +97,39 @@ enum {
 };
 
 enum {
-	PK_LEAVE = 8,
+	PK_MOVE = 1, 
+
+	PK_ABANDON = 8,
 	PK_LOST,
 	PK_DIE,
 
 	PK_PAUSE = 12,
+
+	PK_OBJECTSTART = 20,
+	PK_OBJECTDELETE,
+
+	PK_MODIFDECOR = 30,
+
+	PK_PLAYSOUND = 40,
+	PK_STOPSOUND,
+
+	PK_ASCENSEURSTART = 50,
+	PK_ASCENSEUREND,
+
+	PK_STOPCLOUD = 60
 };
 
 enum {
-	MESS_RESUME = 0,
-	MESS_PAUSE,
-	MESS_2,
-	MESS_3,
-	MESS_LOBBY,
-	MESS_5,
-	MESS_6,
-	MESS_7,
-	MESS_START = 10,
-	MESS_11,
-
-	MESS_OBJECTSTART = 20,
-	MESS_OBJECTDELETE,
-
-	MESS_MODIFDECOR = 30,
-
-	MESS_PLAYSOUND = 40,
-	MESS_STOPSOUND,
-
-	MESS_ASCENSEURSTART = 50,
-	MESS_ASCENSEUREND,
-
-	MESS_STOPCLOUD = 60
+	MESS_CLOSE = 1, // lobby closed
+	MESS_JOIN, // player joined
+	MESS_LEAVE, // player left
+	MESS_LOBBY, // fully update all player data and mission #
+	MESS_TEAM, // player changed team
+	MESS_READY, // player toggled ready
+	MESS_START, // game start
+	
+	MESS_CHAT = 11, // player sent chat
 };
-
-#define MAXNETMESSAGE		20
 
 // Directions :
 
@@ -304,9 +304,9 @@ enum {
 #define TYPE_EXPLO10 95
 #define TYPE_BOMBEFOLLOW1 96 // homing bomb, stopped
 #define TYPE_BOMBEFOLLOW2 97 // homing bomb, moving
-#define TYPE_SPLOUTCH1 98 // particles
-#define TYPE_SPLOUTCH2 99 // particles
-#define TYPE_SPLOUTCH3 100 // particles
+#define TYPE_SPLOUTCH1 98 // slime particles
+#define TYPE_SPLOUTCH2 99 // slime particles
+#define TYPE_SPLOUTCH3 100 // slime particles
 #define TYPE_BOMBEPERSO1 200 // player 1 personal bomb (yellow)
 #define TYPE_BOMBEPERSO2 201 // player 2 personal bomb (orange)
 #define TYPE_BOMBEPERSO3 202 // player 3 personal bomb (blue)
@@ -319,6 +319,14 @@ enum {
 	STEP_ADVANCE,
 	STEP_STOPEND,
 	STEP_RECEDE
+};
+
+enum {
+	DECOR_EXPLO1 = 1,
+	DECOR_EXPLO2,
+	DECOR_EXPLO3,
+	DECOR_EXPLO4,
+	DECOR_BALLOON
 };
 
 // Sons :
@@ -336,8 +344,8 @@ enum {
 #define SOUND_BOUM 10
 #define SOUND_TRESOR 11
 #define SOUND_EGG 12
-#define SOUND_ENDKO 13
-#define SOUND_ENDOK 14
+#define SOUND_ENDKO 13 // touched goal bu not enough treasures
+#define SOUND_ENDOK 14 // level complete
 #define SOUND_HELICOSTART 15
 #define SOUND_HELICOHIGH 16
 #define SOUND_HELICOSTOP 17
@@ -549,7 +557,7 @@ enum {
 	WM_PHASE_MUSIC,
 	WM_PHASE_PLAYMOVIE,
 	WM_PHASE_WINMOVIE,
-	WM_PHASE_1539,
+	WM_PHASE_1538,
 	WM_PHASE_DOPLAY, // do singleplayer
 	WM_PHASE_LASTWIN, // PB vestige
 	WM_PHASE_SETUPp,
@@ -595,11 +603,11 @@ enum {
 	WM_PHASE_DP_CANCELCREATE,
 	WM_PHASE_STOP, // escape key pause menu during gameplay
 	WM_PHASE_HELP,
-	WM_PHASE_GWRITE,
-	WM_PHASE_GREADp,
-	WM_PHASE_GREAD,
+	WM_PHASE_GAMEWRITE,
+	WM_PHASE_GAMEREADp,
+	WM_PHASE_GAMEREAD,
 	WM_PHASE_QUITPLAY,
-	WM_PHASE_1588,
+	WM_PHASE_DOQUIT, // send quit message
 	WM_PHASE_INTRO1,
 	WM_PHASE_INTRO2,
 

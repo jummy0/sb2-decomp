@@ -71,6 +71,18 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <CodeAnalysisRuleSet>NativeMinimumRules.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <CodeAnalysisRuleSet>NativeMinimumRules.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <CodeAnalysisRuleSet>NativeMinimumRules.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <CodeAnalysisRuleSet>NativeMinimumRules.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -199,12 +211,14 @@
     <ClCompile Include="src\decmove.cpp" />
     <ClCompile Include="src\decnet.cpp" />
     <ClCompile Include="src\decor.cpp" />
+    <ClCompile Include="src\dectables.cpp" />
     <ClCompile Include="src\event.cpp" />
     <ClCompile Include="src\jauge.cpp" />
     <ClCompile Include="src\menu.cpp" />
     <ClCompile Include="src\misc.cpp" />
     <ClCompile Include="src\movie.cpp" />
     <ClCompile Include="src\network.cpp" />
+    <ClCompile Include="src\obstacle.cpp" />
     <ClCompile Include="src\pixmap.cpp" />
     <ClCompile Include="src\sound_bass.cpp" />
     <ClCompile Include="src\sound_dx.cpp" />
@@ -237,7 +251,7 @@
     <Image Include="resource\IDR_MAINFRAME.ico" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="resource\Eggbert2.rc" />
+    <ResourceCompile Include="resource\speedy-e.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

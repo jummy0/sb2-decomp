@@ -205,7 +205,7 @@ void CDecor::InitDecor()
 	m_scrollAdd.x = 0;
 	m_scrollAdd.y = 0;
 	m_term = 0;
-	m_2ndPositionCalculationSlot = -1;
+	m_liftEnd = -1;
 }
 
 void CDecor::SetTime(int time)
@@ -355,7 +355,7 @@ void CDecor::BuildPrepare()
 	}
 	m_voyageIcon = -1;
 	m_posCelHili.x = -1;
-	m_2ndPositionCalculationSlot = -1;
+	m_liftEnd = -1;
 	m_time = 0;
 	m_bPause = FALSE;
 	NetDataFlush();
@@ -502,12 +502,47 @@ void CDecor::Build(RECT rect)
 
 	if (m_phase == WM_PHASE_BUILD)
 	{
-		// draw blupi start positions...
+		for (int i = 3; i >= 0; i--)
+		{
+			int channel = i > 0 ? CHBLUPI1 - 1 + i : CHBLUPI;
+			int icon = m_blupiStartDir[i] == DIR_RIGHT ? 0 : 4;
+			POINT startIconPos = m_blupiStartPos[i] - m_posDecor;
+			m_pPixmap->QuickIcon(channel, icon, startIconPos);
+			if (m_bBuildOfficialMissions)
+				// the x position for the next line is calculated very strangely and this is almost certainly wrong
+				m_pPixmap->QuickIcon(CHBUTTON, i + 120, POINT(startIconPos.x, startIconPos.y - 20));
+		}
 	}
 
 	if (m_bMulti && m_phase != WM_PHASE_BUILD)
 	{
-		// ...
+		for (int i = 0; i < 4; i++)
+		{
+			if (m_netBlupiIcon[i] != -1 && (m_netBlupiIcon[i] < 276 || m_netBlupiIcon[i] > 284) && m_netBlupiSec[i] != SEC_HIDE)
+			{
+				POINT blupiIconPos = m_netBlupiPos[i] - m_posDecor;
+				if (m_netBlupiSec[i] == SEC_SHIELD)
+				{
+					m_pPixmap->QuickIcon(CHELEMENT, table_shield_blupi[m_time / 2 % 16], blupiIconPos - POINT(0, 2));
+					m_pPixmap->QuickIcon(CHELEMENT, table_shieldloop[m_time / 2 % 5], blupiIconPos);
+				}
+				if (m_netBlupiSec[i] == SEC_POWER)
+				{
+					m_pPixmap->QuickIcon(CHELEMENT, table_magicloop[m_time / 2 % 5], blupiIconPos);
+				}
+				if (m_netBlupiSec[i] == SEC_CLOUD)
+				{
+					for (int j = 0; j < 3; j++)
+					{
+						m_pPixmap->QuickIcon(CHEXPLO, (m_time + i + j) % 6 + 48, blupiIconPos - POINT(34, 34));
+					}
+				}
+				int team = m_pNetwork->m_players[i].team;
+				int blupiChannel = team == 0 ? CHBLUPI : CHBLUPI1 - 1 + team;
+				m_pPixmap->QuickIcon(blupiChannel, m_netBlupiIcon[i], blupiIconPos);
+				m_pPixmap->QuickIcon(CHBUTTON, team + 120, blupiIconPos + POINT(10, -20));
+			}
+		}
 	}
 
 	m_blupiSec = 0;
@@ -847,11 +882,12 @@ void CDecor::DrawInfo()
 {
 	POINT pos;
 	char text[100];
-	int i;
+	int i, x, y, icon;
 
 	if (m_phase == WM_PHASE_PLAY || m_phase == WM_PHASE_PLAYTEST)
 	{
-		pos = POINT( 10, 10 );
+		pos.x = 10;
+		pos.y = 10;
 		for (i = 0; i < MAXNOTIF; i++) {
 			if (m_notifText[i][0] != '\0') {
 				DrawText(m_pPixmap, pos, m_notifText[i], FONTWHITE);
@@ -860,15 +896,17 @@ void CDecor::DrawInfo()
 		}
 
 		if (m_nbVies > 0) {
-			pos = POINT( -15, 417 );
+			pos.x = -15;
+			pos.y = 417;
 			for (int i = 0; i < m_nbVies; i++) {
-				m_pPixmap->QuickIcon(GetBlupiChannelActual(), 48, pos);
+				m_pPixmap->QuickIcon(GetBlupiChannelStandard(), 48, pos);
 				pos.x += 16;
 			}
 		}
 
 		if (m_blupiBullet > 0) {
-			pos = POINT( 398, 442 );
+			pos.x = 398;
+			pos.y = 442;
 			for (int i = 0; i < m_blupiBullet; i++) {
 				m_pPixmap->QuickIcon(CHELEMENT, 176, pos);
 				pos.x += 4;
@@ -905,20 +943,13 @@ void CDecor::DrawInfo()
 
 		for (i = 0; i < 2; i++)
 		{
-			if (!(m_jauges[i].GetHide())) m_jauges[i].Draw();
+			if (!m_jauges[i].GetHide()) m_jauges[i].Draw();
 		}
 
 		if (m_mission == 10 && m_phase == WM_PHASE_PLAY && !m_bPrivate)
 		{
-			switch (m_nbTresor)
-			{
-			case 0:
-				if (m_blupiPos.x > 212) m_blupiPos.x = 212;
-				break;
-			case 1:
-				if (m_blupiPos.x > 788) m_blupiPos.x = 788;
-				break;
-			}
+			if (m_nbTresor == 0 && m_blupiPos.x > 212) m_blupiPos.x = 212;
+			if (m_nbTresor == 1 && m_blupiPos.x > 788) m_blupiPos.x = 788;
 			
 			POINT cel = { (m_blupiPos.x + DIMBLUPIX / 2) / DIMOBJX, (m_blupiPos.y + DIMBLUPIY / 2) / DIMOBJY };
 			for (i = 0; table_tutorial[i * 6 + 0] != -1; i++)
@@ -945,29 +976,23 @@ void CDecor::DrawInfo()
 			}
 		}
 	}
+	POINT iPos;
 	if (m_phase == WM_PHASE_BUILD)
 	{
 		if (m_posCelHili.x != -1)
 		{
-			int icon = 0;
-			if (m_2ndPositionCalculationSlot != -1)
+			pos.x = POSDRAWX + m_posCelHili.x * DIMOBJX - m_posDecor.x;
+			pos.y = POSDRAWY + m_posCelHili.y * DIMOBJY - m_posDecor.y;
+			icon = 0;
+			if (m_liftEnd != -1) icon = 31;
+
+			for (x = 0; x < m_dimCelHili.x; x++)
 			{
-				icon = 31;
-			}
-			if (m_dimCelHili.x > 0)
-			{
-				pos.x = m_posCelHili.x * DIMOBJX - m_posDecor.x;
-				
-				int j = 0;
-				for (i = 0; i < m_dimCelHili.x; i++)
+				for (y = 0; y < m_dimCelHili.y; y++)
 				{
-					pos.y = m_posCelHili.y * DIMOBJY - m_posDecor.y;
-					for (j = 0; j < m_dimCelHili.y; j++)
-					{
-						m_pPixmap->QuickIcon(CHOBJECT, icon, pos);
-						pos.y += DIMOBJY;
-					}
-					pos.x += DIMOBJX;
+					iPos.x = pos.x + x * DIMOBJX;
+					iPos.y = pos.y + y * DIMOBJY;
+					m_pPixmap->QuickIcon(CHOBJECT, icon, pos);
 				}
 			}
 		}
@@ -1047,18 +1072,23 @@ POINT CDecor::DecorNextAction()
 	return posDecor;
 }
 
-void CDecor::SetInput(int keys)
+// Action lorsqu'une touche est pressée ou relâchée 
+
+void CDecor::KeyChange(int keyPress)
 {
-	m_keyPress = keys;
+	m_keyPress = keyPress;
+
 	if (m_blupiInvert)
 	{
-		if (keys & KEY_LEFT)
+		if (keyPress & KEY_LEFT)
 		{
-			m_keyPress = keys & ~KEY_LEFT | KEY_RIGHT;
+			m_keyPress &= ~KEY_LEFT;
+			m_keyPress |= KEY_RIGHT;
 		}
-		if (keys & KEY_RIGHT)
+		if (keyPress & KEY_RIGHT)
 		{
-			m_keyPress = m_keyPress & ~KEY_RIGHT | KEY_LEFT;
+			m_keyPress &= ~KEY_RIGHT;
+			m_keyPress |= KEY_LEFT;
 		}
 	}
 }
@@ -1185,12 +1215,12 @@ BOOL CDecor::GetPause()
 	return m_bPause;
 }
 
-void CDecor::SetPause(BOOL bPause)
+void CDecor::ChangePause(BOOL bPause)
 {
 	m_bPause = bPause;
 }
 
-void CDecor::InitializeDoors(BYTE* doors)
+void CDecor::GetDoors(BYTE* doors)
 {
 	for (int i = 0; i < 200; i++)
 	{
@@ -1198,7 +1228,7 @@ void CDecor::InitializeDoors(BYTE* doors)
 	}
 }
 
-void CDecor::MemorizeDoors(BYTE* doors)
+void CDecor::SetDoors(BYTE* doors)
 {
 	for (int i = 0; i < 200; i++)
 	{
@@ -1210,7 +1240,6 @@ void CDecor::SetAllMissions(BOOL bAllMissions)
 {
 	m_bCheatDoors = bAllMissions;
 	AdaptDoors(m_bPrivate, m_mission);
-	return;
 }
 
 void CDecor::CheatAction(int cheat)
@@ -1565,9 +1594,9 @@ void CDecor::VoyageInit(POINT start, POINT end, int icon, int channel)
 	int num2 = abs(end.y - start.y);
 	m_voyagePhase = 0;
 	m_voyageTotal = (num + num2) / 10;
-	if (m_voyageIcon == 48 && m_voyageChannel == CHBLUPI)
+	if (m_voyageIcon == 48 && m_voyageChannel == GetBlupiChannelStandard())
 	{
-		m_voyageTotal = 40;
+		m_voyageTotal = 60;
 		m_nbVies--;
 		m_pSound->PlayImage(SOUND_NEW, end, -1);
 	}
@@ -1616,7 +1645,7 @@ void CDecor::VoyageInit(POINT start, POINT end, int icon, int channel)
 	}
 	if (m_voyageIcon == 40 && m_voyageChannel == CHELEMENT)
 	{
-		m_voyageTotal = 50;
+		m_voyageTotal = 70;
 	}
 }
 
@@ -1774,7 +1803,77 @@ void CDecor::VoyageDraw()
 
 BOOL CDecor::DrawMap(BOOL bPlay, int team)
 {
-	return FALSE;
+	POINT oldPosDecor = m_posDecor;
+	UINT oldPhase = m_phase;
+	POINT oldScrollPoint = m_scrollPoint;
+	BOOL bOldMulti = m_bMulti;
+	int oldBlupiChannel = m_blupiChannel;
+	int oldTeam = m_team;
+	m_blupiChannel = CHBLUPI;
+	m_team = 0;
+	m_phase = WM_PHASE_PLAY;
+	LoadImages();
+	if (bPlay) PlayPrepare(TRUE);
+	m_bMulti = FALSE;
+	if (team < MAXTEAM)
+	{
+		for (int i = 0; i < MAXTEAM; i++)
+		{
+			if (m_pNetwork->m_players[i].bIsPresent)
+			{
+				int icon = (m_blupiStartDir[i] == DIR_LEFT) ? 4 : 0;
+				int channel;
+				if (m_pNetwork->m_players[i].team >= 1 && m_pNetwork->m_players[i].team < MAXTEAM)
+				{
+					channel = CHBLUPI1 + m_pNetwork->m_players[i].team - 1;
+				}
+				else
+				{
+					channel = CHBLUPI;
+				}
+				if (team == i)
+				{
+					m_blupiPos = m_blupiStartPos[i];
+					m_blupiDir = m_blupiStartDir[i];
+					m_blupiIcon = icon;
+					m_blupiChannel = channel;
+				}
+				else
+				{
+					m_netBlupiPos[i] = m_blupiStartPos[i];
+					m_netBlupiIcon[i] = m_blupiIcon = icon;
+				}
+			}
+			else
+			{
+				m_netBlupiIcon[i] = -1;
+			}
+		}
+		m_scrollPoint = m_blupiPos;
+		m_scrollAdd.x = 0;
+		m_scrollAdd.y = 0;
+		m_bMulti = TRUE;
+	}
+	m_posDecor.x = m_scrollPoint.x - LXIMAGE / 2 + DIMBLUPIX - 1;
+	if (m_posDecor.x < 0) m_posDecor.x = 0;
+	int limit = MAXCELX * DIMOBJX - LXIMAGE + 118; // why 118 ?
+	if (m_posDecor.x > limit) m_posDecor.x = limit;
+
+	m_posDecor.y = m_scrollPoint.y - 200;
+	if (m_posDecor.y < 0) m_posDecor.y = 0;
+	limit = MAXCELY * DIMOBJY - LYIMAGE + 80; // why 80 ??
+	if (m_posDecor.y > limit) m_posDecor.y = limit;
+
+	m_scrollPoint = m_posDecor;
+	Build(RECT(0, 0, LXIMAGE, LYIMAGE));
+	m_pPixmap->DrawMap(CHMAP, RECT(0, 0, 522, 400), RECT(0, 0, 206, 158));
+	m_posDecor = oldPosDecor;
+	m_scrollPoint = oldScrollPoint;
+	m_phase = oldPhase;
+	m_blupiChannel = oldBlupiChannel;
+	m_team = oldTeam;
+	m_bMulti = bOldMulti;
+	return TRUE;
 }
 
 BOOL CDecor::SearchWorld(int world, POINT *cel, POINT *newBlupiPos)
@@ -1933,7 +2032,7 @@ void CDecor::OpenDoorsTresor()
 		for (int y = 0; y < MAXCELY; y++)
 		{
 			int icon = m_decor[x][y].icon;
-#ifdef _LEGACY
+#ifdef LEGACY_CODE
 			if (icon >= 0x1a5 && icon <= 0x1a5 + m_nbTresor - 1)
 #else
 			if (icon >= 0x1a5 && icon <= 0x1b7 && icon <= 0x1a5 + m_nbTresor - 1)
@@ -1970,7 +2069,7 @@ void CDecor::OpenDoor(POINT cel)
 
 void CDecor::OpenDoorsWin()
 {
-#ifndef _LEGACY
+#ifndef LEGACY_CODE
 	if (m_mission + 1 < 0 || m_mission + 1 >= sizeof(m_doors)) return;
 #endif
 	m_doors[m_mission + 1] = 0;
@@ -1978,7 +2077,7 @@ void CDecor::OpenDoorsWin()
 
 void CDecor::OpenGoldsWin()
 {
-#ifndef _LEGACY
+#ifndef LEGACY_CODE
 	if (180 + m_mission / 10 < 0 || 180 + m_mission / 10 >= sizeof(m_doors)) return;
 #endif
 	m_doors[180 + m_mission / 10] = 0;

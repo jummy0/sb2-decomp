@@ -5,6 +5,7 @@
 #include "decor.h"
 #include "text.h" // debug
 //#include "resource.h"
+#include "obstacle.h"
 #include "dectables.h"
 
 // get Blupi's current graphics channel
@@ -3874,7 +3875,7 @@ void CDecor::BlupiStep()
 			POINT posDecor = GetPosDecor(m_blupiPos);
 			tinyPoint.x = m_blupiPos.x - posDecor.x - 30;
 			tinyPoint.y = m_blupiPos.y - posDecor.y;
-			VoyageInit(VoyageGetPosVie(m_nbVies), tinyPoint, 48, GetBlupiChannelActual());
+			VoyageInit(VoyageGetPosVie(m_nbVies), tinyPoint, 48, GetBlupiChannelStandard());
 			NetSendBarePacket(PK_DIE, m_nbVies);
 		}
 		else
@@ -4088,6 +4089,7 @@ void CDecor::BlupiStep()
 
 	// DEBUG v
 	sprintf(m_notifText[0], "time %d", m_time);
+	sprintf(m_notifText[1], "act %d", m_blupiAction);
 	m_notifTime = 200;
 	// DEBUG ^
 }

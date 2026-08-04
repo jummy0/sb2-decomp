@@ -7,15 +7,16 @@
 
 void CDecor::GetMissionPath(char* str, int user, int mission, BOOL bUser)
 {
-	if (bUser != 0)
+	if (bUser)
 	{
-		sprintf(str, "data\\%.3d-%.3d.blp", user, mission);
+		sprintf(str, "data\\u%.3d-%.3d.blp", user, mission);
 		AddUserPath(str);
-		return;
 	}
-	sprintf(str, "data\\world%.3d.blp", mission);
-	AddUserPath(str);
-	return;
+	else
+	{
+		sprintf(str, "data\\world%.3d.blp", mission);
+		AddUserPath(str);
+	}
 }
 
 BOOL CDecor::DeleteMission(int user, int mission, BOOL bUser)
@@ -37,9 +38,7 @@ BOOL CDecor::Write(int gamer, int mission, BOOL bUser)
 	int nb;
 	int i;
 
-
 	GetMissionPath(filename, gamer, mission, bUser);
-
 	
 	file = fopen(filename, "wb");
 	if (file == NULL) goto error;
@@ -48,7 +47,6 @@ BOOL CDecor::Write(int gamer, int mission, BOOL bUser)
 	if (pBuffer == NULL) goto error;
 	memset(pBuffer, 0, sizeof(DescFile));
 
-	i = 4;
 	pBuffer->majRev = 1;
 	pBuffer->minRev = 3;
 	*pBuffer->reserve1 = 0;
@@ -56,16 +54,14 @@ BOOL CDecor::Write(int gamer, int mission, BOOL bUser)
 	pBuffer->dimDecor = m_dimDecor;
 	pBuffer->music = m_music;
 	pBuffer->region = m_region;
-	blupiDir = m_blupiStartDir;
 	strcpy(pBuffer->name, m_missionTitle);
-	blupiPos = m_blupiStartPos;
 
-	for (i = 0; i < 4; i++)
+	for (i = 0; i < MAXTEAM; i++)
 	{
 		pBuffer->blupiPos[i] = m_blupiStartPos[i];
 	}
 
-	for (i = 0; i < 4; i++)
+	for (i = 0; i < MAXTEAM; i++)
 	{
 		pBuffer->blupiDir[i] = m_blupiStartDir[i];
 	}
@@ -73,11 +69,11 @@ BOOL CDecor::Write(int gamer, int mission, BOOL bUser)
 	nb = fwrite(pBuffer, sizeof(DescFile), 1, file);
 	if (nb < 1) goto error;
 
-	nb = fwrite(m_decor, sizeof(Cellule), MAXCELX * MAXCELY / 4, file);
-	if (nb < MAXCELX * MAXCELY / 4) goto error;
+	nb = fwrite(m_decor, sizeof(Cellule), MAXCELX * MAXCELY, file);
+	if (nb < MAXCELX * MAXCELY) goto error;
 
-	nb = fwrite(m_bigDecor, sizeof(Cellule), MAXCELX * MAXCELY / 4, file);
-	if (nb < MAXCELX * MAXCELY / 4) goto error;
+	nb = fwrite(m_bigDecor, sizeof(Cellule), MAXCELX * MAXCELY, file);
+	if (nb < MAXCELX * MAXCELY) goto error;
 
 	nb = fwrite(m_moveObject, sizeof(MoveObject), MAXMOVEOBJECT, file);
 	if (nb < MAXMOVEOBJECT) goto error;
@@ -98,15 +94,12 @@ BOOL CDecor::Read(int gamer, int mission, BOOL bUser)
 	FILE* file;
 	DescFile* pBuffer;
 	short majRev, minRev;
-	short obj;
-	Cellule(*objects)[100];
-	POINT* startPos;
-	POINT* blupiPos;
 	int nb;
 	int i = 4;
-	int x, y;
-	int* startDir;
-	int* blupiDir;
+
+	char debug[100];
+	sprintf(debug, "CDecor::Read(%d, %d, %d) start\n", gamer, mission, bUser);
+	OutputDebug(debug);
 
 	pBuffer = 0;
 	InitDecor();
@@ -129,14 +122,10 @@ BOOL CDecor::Read(int gamer, int mission, BOOL bUser)
 	m_region = pBuffer->region;
 	if (majRev >= 1 && minRev >= 3)
 	{
-		strcpy(m_missionTitle,pBuffer->name);
+		strcpy(m_missionTitle, pBuffer->name);
 	}
-	startDir = m_blupiStartDir;
-	blupiDir = pBuffer->blupiDir;
-	startPos = m_blupiStartPos;
-	blupiPos = pBuffer->blupiPos;
 
-	for (i = 0; i < MAXNETPLAYER; i++)
+	for (i = 0; i < MAXTEAM; i++)
 	{
 		m_blupiStartPos[i] = pBuffer->blupiPos[i];
 		m_blupiStartDir[i] = pBuffer->blupiDir[i];
@@ -145,10 +134,10 @@ BOOL CDecor::Read(int gamer, int mission, BOOL bUser)
 	nb = fread(m_decor, sizeof(Cellule), MAXCELX * MAXCELY, file);
 	if (nb < MAXCELX * MAXCELY) goto error;
 	
-#if !_DREAM_IN_SB2
-	for (x = 0; x < MAXCELX; x++)
+#if !DREAM_IN_SB2
+	for (int x = 0; x < MAXCELX; x++)
 	{
-		for (y = 0; y < MAXCELY; y++)
+		for (int y = 0; y < MAXCELY; y++)
 		{
 			if (m_decor[x][y].icon >= Object::Dream_1 &&
 				m_decor[x][y].icon <= Object::Dream_20)
@@ -179,11 +168,12 @@ BOOL CDecor::Read(int gamer, int mission, BOOL bUser)
 
 	free(pBuffer);
 	fclose(file);
+	OutputDebug("CDecor::Read awesome\n");
 	return TRUE;
 error:
+	OutputDebug("CDecor::Read error\n");
 	if (pBuffer != NULL) free(pBuffer);
 	if (file != NULL) fclose(file);
-
 	InitDecor();
 	return FALSE;
 }
@@ -197,7 +187,7 @@ BOOL CDecor::CurrentWrite(int gamer, int mission, BOOL bUser)
 {
 	char filename[MAX_PATH];
 	FILE* file = NULL;
-	DescSave* pBuffer = NULL;
+	DescGameFile* pBuffer = NULL;
 	int nb, i, x, y;
 	int majRev, minRev;
 
@@ -207,14 +197,14 @@ BOOL CDecor::CurrentWrite(int gamer, int mission, BOOL bUser)
 	file = fopen(filename, "wb");
 	if (file == NULL) goto error;
 
-	pBuffer = (DescSave*)malloc(sizeof(DescSave));
+	pBuffer = (DescGameFile*)malloc(sizeof(DescGameFile));
 	if (pBuffer == NULL) goto error;
 
-	memset(pBuffer, 0, sizeof(DescSave));
-	pBuffer->lg = sizeof(DescSave);
+	memset(pBuffer, 0, sizeof(DescGameFile));
+	pBuffer->lg = sizeof(DescGameFile);
 	pBuffer->majRev = 1;
 	pBuffer->minRev = 4;
-	pBuffer->reserve1[0] = 0;
+	pBuffer->reseve1[0] = 0;
 	memcpy(pBuffer->decor, m_decor, sizeof(pBuffer->decor));
 	memcpy(pBuffer->bigDecor, m_bigDecor, sizeof(pBuffer->bigDecor));
 	memcpy(pBuffer->balleTraj, m_balleTraj, sizeof(pBuffer->balleTraj));
@@ -291,10 +281,10 @@ BOOL CDecor::CurrentWrite(int gamer, int mission, BOOL bUser)
 	pBuffer->jaugeLevel[1] = m_jauges[1].GetLevel();
 	pBuffer->blupiLevel = m_blupiLevel;
 	pBuffer->energyUnused = m_blupiEnergyUnused;
-	pBuffer->bHelicoMarch = m_bHelicoMarch;
-	pBuffer->bHelicoStop = m_bHelicoStop;
-	pBuffer->bJeepMarch = m_bJeepMarch;
-	pBuffer->bJeepStop = m_bJeepStop;
+	pBuffer->playHelicoHigh = m_bHelicoMarch;
+	pBuffer->playHelicoLow = m_bHelicoStop;
+	pBuffer->playJeepHigh = m_bJeepMarch;
+	pBuffer->playJeepLow = m_bJeepStop;
 	pBuffer->bFoundCle = m_bFoundCle;
 	pBuffer->bPrivate = m_bPrivate;
 	pBuffer->bCheatDoors = m_bCheatDoors;
@@ -307,7 +297,7 @@ BOOL CDecor::CurrentWrite(int gamer, int mission, BOOL bUser)
 	pBuffer->nbTresor = m_nbTresor;
 	pBuffer->totalTresor = m_totalTresor;
 	pBuffer->goalPhase = m_goalPhase;
-	pBuffer->d8f8 = m_D8F8;
+	pBuffer->scrollFollow = m_scrollFollow;
 	pBuffer->scrollPoint = m_scrollPoint;
 	pBuffer->scrollAdd = m_scrollAdd;
 	pBuffer->voyageIcon = m_voyageIcon;
@@ -319,7 +309,7 @@ BOOL CDecor::CurrentWrite(int gamer, int mission, BOOL bUser)
 	pBuffer->decorAction = m_decorAction;
 	pBuffer->decorPhase = m_decorPhase;
 
-	if (fwrite(pBuffer, sizeof(DescSave), 1, file) >= 1)
+	if (fwrite(pBuffer, sizeof(DescGameFile), 1, file) >= 1)
 	{
 		free(pBuffer);
 		fclose(file);
@@ -333,11 +323,11 @@ error:
 
 }
 
-BOOL CDecor::CurrentRead(int gamer, int mission, BOOL *pbMission, BOOL *pbPrivate)
+BOOL CDecor::CurrentRead(int gamer, int mission, int *pMission, BOOL *pbPrivate)
 {
 	char filename[MAX_PATH];
 	FILE* file = NULL;
-	DescFile* pBuffer = NULL;
+	DescGameFile* pBuffer = NULL;
 	int majRev, minRev;
 	int nb, i, x, y;
 
@@ -347,14 +337,130 @@ BOOL CDecor::CurrentRead(int gamer, int mission, BOOL *pbMission, BOOL *pbPrivat
 	file = fopen(filename, "rb");
 	if (file == NULL) goto error;
 
-	pBuffer = (DescFile*)malloc(sizeof(DescFile));
+	pBuffer = (DescGameFile*)malloc(sizeof(DescGameFile));
 	if (pBuffer == NULL) goto error;
 
-	nb = fread(pBuffer, sizeof(DescFile), 1, file);
-	if (nb < 1) goto error;
+	nb = fread(pBuffer, sizeof(DescGameFile), 1, file);
+	if (nb < 1 || pBuffer->lg != sizeof(DescGameFile)) goto error;
 
 	majRev = pBuffer->majRev;
+	minRev = pBuffer->minRev;
+	memcpy(m_decor, pBuffer->decor, sizeof(m_decor));
+	memcpy(m_bigDecor, pBuffer->bigDecor, sizeof(m_bigDecor));
 
+	if (minRev < 3)
+	{
+		FlushBalleTraj();
+	}
+	else
+	{
+		memcpy(m_balleTraj, pBuffer->balleTraj, sizeof(m_balleTraj));
+	}
+
+	if (minRev < 4)
+	{
+		FlushMoveTraj();
+	}
+	else
+	{
+		memcpy(m_moveTraj, pBuffer->moveTraj, sizeof(m_moveTraj));
+	}
+
+	memcpy(m_moveObject, pBuffer->moveObject, sizeof(m_moveObject));
+	m_posDecor = pBuffer->posDecor;
+	m_dimDecor = pBuffer->dimDecor;
+	m_phase = pBuffer->phase;
+	m_term = pBuffer->term;
+	m_music = pBuffer->music;
+	m_region = pBuffer->region;
+	m_time = pBuffer->time;
+	memcpy(m_missionTitle, pBuffer->missionTitle, sizeof(m_missionTitle));
+	m_nbRankCaisse = pBuffer->nbRankCaisse;
+	memcpy(m_rankCaisse, pBuffer->rankCaisse, sizeof(m_rankCaisse));
+	memcpy(m_linkCaisse, pBuffer->linkCaisse, sizeof(m_linkCaisse));
+	m_blupiPos = pBuffer->blupiPos;
+	m_blupiValidPos = pBuffer->blupiValidPos;
+	m_blupiAction = pBuffer->blupiAction;
+	m_blupiDir = pBuffer->blupiDir;
+	m_blupiPhase = pBuffer->blupiPhase;
+	m_blupiVitesse = pBuffer->blupiVitesse;
+	m_blupiIcon = pBuffer->blupiIcon;
+	m_blupiSec = pBuffer->blupiSec;
+	m_blupiChannel = pBuffer->blupiChannel;
+	m_blupiVector = pBuffer->blupiVector;
+	m_blupiTransport = pBuffer->blupiTransport;
+	m_blupiFocus = pBuffer->blupiFocus;
+	m_blupiAir = pBuffer->blupiAir;
+	m_blupiHelico = pBuffer->blupiHelico;
+	m_blupiOver = pBuffer->blupiOver;
+	m_blupiJeep = pBuffer->blupiJeep;
+	m_blupiTank = pBuffer->blupiTank;
+	m_blupiSkate = pBuffer->blupiSkate;
+	m_blupiNage = pBuffer->blupiNage;
+	m_blupiSurf = pBuffer->blupiSurf;
+	m_blupiVent = pBuffer->blupiVent;
+	m_blupiSuspend = pBuffer->blupiSuspend;
+	m_blupiJumpAie = pBuffer->blupiJumpAie;
+	m_blupiShield = pBuffer->blupiShield;
+	m_blupiPower = pBuffer->blupiPower;
+	m_blupiCloud = pBuffer->blupiCloud;
+	m_blupiHide = pBuffer->blupiHide;
+	m_blupiInvert = pBuffer->blupiInvert;
+	m_blupiBalloon = pBuffer->blupiBalloon;
+	m_blupiEcrase = pBuffer->blupiEcrase;
+	m_blupiPosHelico = pBuffer->blupiPosHelico;
+	m_blupiPosMagic = pBuffer->blupiPosMagic;
+	m_blupiRestart = pBuffer->blupiRestart;
+	m_blupiFront = pBuffer->blupiFront;
+	m_blupiBullet = pBuffer->blupiBullet;
+	m_blupiCle = pBuffer->blupiCle;
+	m_blupiPerso = pBuffer->blupiPerso;
+	m_blupiDynamite = pBuffer->blupiDynamite;
+	m_blupiNoBarre = pBuffer->blupiNoBarre;
+	m_blupiTimeShield = pBuffer->blupiTimeShield;
+	m_blupiTimeFire = pBuffer->blupiTimeFire;
+	m_blupiTimeNoAsc = pBuffer->blupiTimeNoAsc;
+	m_blupiTimeOuf = pBuffer->blupiTimeOuf;
+	m_blupiActionOuf = pBuffer->blupiActionOuf;
+	m_blupiFifoNb = pBuffer->blupiFifoNb;
+	memcpy(m_blupiFifoPos, pBuffer->blupiFifoPos, sizeof(m_blupiFifoPos));
+	memcpy(m_blupiStartPos, pBuffer->blupiStartPos, sizeof(m_blupiStartPos));
+	memcpy(m_blupiStartDir, pBuffer->blupiStartDir, sizeof(m_blupiStartDir));
+	for (int i = 0; i < 2; i++) {
+		m_jauges[i].SetHide(pBuffer->jaugeHide[i]);
+		m_jauges[i].SetType(pBuffer->jaugeType[i]);
+		m_jauges[i].SetLevel(pBuffer->jaugeLevel[i]);
+	}
+	m_blupiLevel = pBuffer->blupiLevel;
+	m_blupiEnergyUnused = pBuffer->energyUnused;
+	m_bHelicoMarch = pBuffer->playHelicoHigh;
+	m_bHelicoStop = pBuffer->playHelicoLow;
+	m_bJeepMarch = pBuffer->playJeepHigh;
+	m_bJeepStop = pBuffer->playJeepLow;
+	m_bFoundCle = pBuffer->bFoundCle;
+	m_bPrivate = pBuffer->bPrivate;
+	m_bCheatDoors = pBuffer->bCheatDoors;
+	m_bSuperBlupi = pBuffer->bSuperBlupi;
+	m_bDrawSecret = pBuffer->bDrawSecret;
+	m_bJoystick = pBuffer->bJoystick;
+	m_mission = pBuffer->mission;
+	memcpy(m_doors, pBuffer->doors, sizeof(m_doors));
+	m_scrollFollow = pBuffer->scrollFollow;
+	m_scrollPoint = pBuffer->scrollPoint;
+	m_scrollAdd = pBuffer->scrollAdd;
+	m_voyageIcon = pBuffer->voyageIcon;
+	m_voyageChannel = pBuffer->voyageChannel;
+	m_voyagePhase = pBuffer->voyagePhase;
+	m_voyageTotal = pBuffer->voyageTotal;
+	m_voyageStart = pBuffer->voyageStart;
+	m_voyageEnd = pBuffer->voyageEnd;
+	m_decorAction = pBuffer->decorAction;
+	m_decorPhase = pBuffer->decorPhase;
+	*pbPrivate = m_bPrivate;
+	*pMission = m_mission;
+
+	free(pBuffer);
+	fclose(file);
 	return TRUE;
 
 error:
@@ -363,22 +469,59 @@ error:
 	return FALSE;
 }
 
-BOOL CDecor::MissionStart(int gamer, int mission, char* param3)
+BOOL CDecor::FileExist(int gamer, int rank, char* name)
 {
 	char filename[MAX_PATH];
+	char temp[100];
 	FILE* file = NULL;
-	DescFile* pBuffer = NULL;
+	DescGameFile* pBuffer = NULL;
 	int majRev, minRev;
 	int nb, i, x, y;
+	int open = 0;
 
-	sprintf(filename, "data\\s%.3d-%.3d.blp", gamer, mission);
+	sprintf(filename, "data\\s%.3d-%.3d.blp", gamer, rank);
 	AddUserPath(filename);
-	file = fopen(filename, "wb");
+	file = fopen(filename, "rb");
 	if (file == NULL) goto error;
 
-	pBuffer = (DescFile*)malloc(sizeof(DescFile));
+	pBuffer = (DescGameFile*)malloc(sizeof(DescGameFile));
 	if (pBuffer == NULL) goto error;
 
+	nb = fread(pBuffer, sizeof(DescGameFile), 1, file);
+	if (nb < 1 || pBuffer->lg != sizeof(DescGameFile)) goto error;
+
+	for (int i = 0; i < sizeof(pBuffer->doors); i++)
+	{
+		if (pBuffer->doors[i] == 0) open++;
+	}
+
+	if (pBuffer->bPrivate)
+	{
+		LoadString(0x111, temp, 100);
+		sprintf(name, temp, pBuffer->mission, pBuffer->nbTresor, pBuffer->totalTresor);
+	}
+	else
+	{
+		int mission = pBuffer->mission;
+		if (mission == 99)
+		{
+			LoadString(0x11c, temp, 100);
+			sprintf(name, temp, pBuffer->nbVies, pBuffer->nbTresor, pBuffer->totalTresor);
+		}
+		else if (mission >= 99)
+		{
+			LoadString(0x11d, temp, 100);
+			sprintf(name, temp, pBuffer->mission, open, pBuffer->nbVies, pBuffer->nbTresor, pBuffer->totalTresor);
+		}
+		else
+		{
+			LoadString(mission / 10 + 274, temp, 100);
+			sprintf(name, temp, pBuffer->mission % 10, open, pBuffer->nbVies, pBuffer->nbTresor, pBuffer->totalTresor);
+		}
+	}
+
+	free(pBuffer);
+	fclose(file);
 	return TRUE;
 
 error:

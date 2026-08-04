@@ -52,7 +52,7 @@ BOOL CNetwork::EnumProviders()
 	m_providers.nb = 0;
 	m_providers.pList = (NamedGUID(*)[MAXSESSION]) malloc(MAXSESSION * sizeof(NamedGUID));
 
-	if (!m_providers.pList) return FALSE;
+	if (m_providers.pList == NULL) return FALSE;
 #ifdef _UNICODE
 	if (DirectPlayEnumerate((LPDPENUMDPCALLBACK)EnumProvidersCallback, &m_providers) != DP_OK)
 #else
@@ -78,21 +78,21 @@ char* CNetwork::GetProviderName(int index)
 
 BOOL CNetwork::CreateProvider(int index)
 {
-	LPDIRECTPLAY lpDP;
+	LPDIRECTPLAY lpDP = NULL;
 	BOOL bOK = FALSE;
 
 	if (index >= m_providers.nb) return FALSE;
 
-	if (DirectPlayCreate(&m_providers.pList[index]->guid, &lpDP, 0) == DP_OK)
+	if (DirectPlayCreate(&(*m_providers.pList)[index].guid, &lpDP, 0) == DP_OK)
 	{
 		if (lpDP->QueryInterface(IID_IDirectPlay2A, (LPVOID*)&m_pDP) == DP_OK)
 		{
-			return TRUE;
+			bOK = TRUE;
 		}
 	}
 
 	if (lpDP) lpDP->Release();
-	return FALSE;
+	return bOK;
 }
 
 void CNetwork::FreeProviderList()
@@ -144,7 +144,6 @@ BOOL CNetwork::EnumSessions()
 	return TRUE;
 }
 
-
 int CNetwork::GetNbSessions()
 {
 	return m_sessions.nb;
@@ -166,6 +165,7 @@ BOOL CNetwork::JoinSession(int index, char* pPlayerName)
 
 	ZeroMemory(&desc, sizeof(desc));
 
+	desc.dwSize = sizeof(desc);
 	desc.guidInstance = m_sessions.pList[index]->guid;
 
 	hr = m_pDP->Open(&desc, DPOPEN_OPENSESSION);
@@ -248,7 +248,7 @@ BOOL CNetwork::Send(LPVOID lpData, DWORD dwDataSize, DWORD dwFlags)
 
 	if (!m_pDP) return FALSE;
 
-	if (hr = m_pDP->Send(m_dpid, 0, !!dwFlags, lpData, dwDataSize), hr != DP_OK)
+	if (hr = m_pDP->Send(m_dpid, 0, dwFlags != 0, lpData, dwDataSize), hr != DP_OK)
 	{
 		TraceErrorDP(hr);
 		return FALSE;
@@ -270,7 +270,7 @@ BOOL CNetwork::Receive(LPVOID pDest, DWORD dwDataSize, LPDWORD lpdwPlayer)
 		return FALSE;
 	}
 
-	ZeroMemory(pDest, dwDataSize);
+	memcpy(pDest, dataBuffer, dwDataSize);
 
 	*lpdwPlayer = -1;
 	for (int i = 0; i < MAXNETPLAYER; i++)

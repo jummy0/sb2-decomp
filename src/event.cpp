@@ -50,7 +50,7 @@ DescInfo;
 // Toutes les premières lettres doivent
 // être différentes !
 
-static char cheat_code[25][60] =
+static char cheat_code[25][15] =
 {
 	"XMISSION",		// 0 (xnjttjpo)
 	"OPENDOORS",	// 1
@@ -219,7 +219,7 @@ static Phase table[] =
 				{ 1, 188 }
 			},
 			{
-				WM_PHASE_GREAD,
+				WM_PHASE_GAMEREAD,
 				0,{ 1, 52 },
 				191, 414,
 				{ 1, 264 }
@@ -639,13 +639,13 @@ static Phase table[] =
 		FALSE,
 		{
 			{
-				WM_PHASE_GWRITE,
+				WM_PHASE_GAMEWRITE,
 				0,{ 1, 53 },
 				187, 178,
 				{ 1, 263 }
 			},
 			{
-				WM_PHASE_GREADp,
+				WM_PHASE_GAMEREADp,
 				0,{ 1, 52 },
 				187, 296,
 				{ 1, 264 }
@@ -693,7 +693,7 @@ static Phase table[] =
 		},
 	},
 	{
-		WM_PHASE_GREAD,
+		WM_PHASE_GAMEREAD,
 		"gread.blp",
 		FALSE,
 		TRUE,
@@ -750,7 +750,7 @@ static Phase table[] =
 		},
 	},
 	{
-		WM_PHASE_GREADp,
+		WM_PHASE_GAMEREADp,
 		"gread.blp",
 		FALSE,
 		FALSE,
@@ -807,7 +807,7 @@ static Phase table[] =
 		},
 	},
 	{
-		WM_PHASE_GWRITE,
+		WM_PHASE_GAMEWRITE,
 		"gwrite.blp",
 		FALSE,
 		FALSE,
@@ -1762,7 +1762,7 @@ static Phase table[] =
 
 CEvent::CEvent()
 {
-	m_inputDeviceIndex = 0;
+	m_joyIndex = 0;
 	m_bFullScreen = TRUE;
 	m_mouseType = MOUSETYPEGRA;
 	m_index = -1;
@@ -1776,7 +1776,7 @@ CEvent::CEvent()
 	m_bMulti = FALSE;
 	m_bBuildOfficialMissions = FALSE;
 	m_bRunMovie = FALSE;
-	m_bMouseDown = FALSE;
+	m_bMousePress = FALSE;
 	m_bHili = FALSE;
 	m_oldMousePos.x = 0;
 	m_oldMousePos.y = 0;
@@ -1822,7 +1822,6 @@ void CEvent::Create(HINSTANCE hInstance, HWND hWnd, CPixmap *pPixmap, CDecor *pD
 	m_gamer = 1;
 
 	ReadInfo(1);
-	return;
 }
 
 int CEvent::GetButtonIndex(int button)
@@ -1895,7 +1894,7 @@ BOOL CEvent::GetEnable(int button)
 	return FALSE;
 }
 
-void CEvent::SetEnable(int button, int bEnable)
+void CEvent::SetEnable(int button, BOOL bEnable)
 {
 	int      index;
 
@@ -1903,6 +1902,26 @@ void CEvent::SetEnable(int button, int bEnable)
 	if ( index < 0 ) return;
 
 	m_buttons[index].SetEnable(bEnable);
+}
+
+void CEvent::SetDemo(int button, BOOL bDemo)
+{
+	int      index;
+
+	index = GetButtonIndex(button);
+	if (index < 0) return;
+
+	m_buttons[index].SetDemo(bDemo);
+}
+
+void CEvent::SetIconMenu(int button, int* pIcons, int nbMenu)
+{
+	int      index;
+
+	index = GetButtonIndex(button);
+	if (index < 0) return;
+
+	m_buttons[index].SetIconMenu(pIcons, nbMenu);
 }
 
 /*
@@ -1966,10 +1985,7 @@ void CEvent::RestoreGame()
 void CEvent::FlushInput()
 {
 	m_keyPress = 0;
-	
-	m_pDecor->SetInput(0);
-	return;
-
+	m_pDecor->KeyChange(0);
 }
 
 BOOL CEvent::CreateButtons()
@@ -2014,259 +2030,230 @@ BOOL CEvent::LoadImageFromDisc()
 
 void CEvent::ReadInput()
 {
-	BOOL something;
-	MMRESULT joyPos;
+	BOOL bAllowDiagonalDown;
 	int  i;
-	UINT keyInput;
-	JOYINFOEX* joyInfo;
+	UINT newKeyPress;
 	BOOL bSkateboard;
 	BOOL bHelicopter;
 	BOOL bCar;
 	BOOL bWater;
-	JOYINFOEX joy;
-	UINT bJoyID;
+	JOYINFOEX joyInfo;
+	UINT joyID;
 
 
-	if (m_bMulti != FALSE)
+	if (m_bMulti)
 	{
-		//m_pDecor->TreatNetData();
+		m_pDecor->TreatNetData();
 	}
 	
-	if ((m_inputDeviceIndex == NULL) || (m_bDemoPlay != FALSE)) 
+	if (m_joyIndex == NULL || m_bDemoPlay) 
 	{
 		m_pDecor->SetJoystickEnable(FALSE);
 	}
 	else
 	{
 		m_pDecor->GetBlupiInfo(&bHelicopter, &bCar, &bSkateboard, &bWater);
-		something = TRUE;
+		bAllowDiagonalDown = TRUE;
 
-		if (((bHelicopter != FALSE) || (bCar != FALSE)) || (bSkateboard != FALSE))
+		if (bHelicopter || bCar || bSkateboard)
 		{
-			something = FALSE;
+			bAllowDiagonalDown = FALSE;
 		}
-		bJoyID = m_joyID;
-		joyInfo = &joy;
+		joyID = m_joyID;
+		ZeroMemory(&joyInfo, sizeof(JOYINFOEX));
+		joyInfo.dwSize = 52;
+		joyInfo.dwFlags = JOY_RETURNALL;
 
-		for (i = 0; i != 13; i++)
-		{
-			joyInfo->dwSize = 0;
-			joyInfo = (JOYINFOEX*)&joyInfo->dwFlags;
-		}
-		joy.dwSize = 52;
-		joy.dwFlags = 255;
-
-		joyPos = joyGetPosEx(bJoyID, &joy);
-
-		if (joyPos == 0)
+		if (joyGetPosEx(joyID, &joyInfo) == JOYERR_NOERROR)
 		{
 			m_keyPress = 0;
 
-			if ((int)joy.dwXpos < 16384)
+			if (joyInfo.dwXpos < 16384)
 			{
 				m_keyPress = KEY_LEFT;
 			}
-			if ((m_keyPress == KEY_NONE) && ((int)joy.dwYpos < 16384))
+			if (joyInfo.dwXpos > 49152)
+			{
+				m_keyPress |= KEY_RIGHT;
+			}
+#if ALLOW_JOYSTICK_DIAGONALS
+			// the original code prevents holding diagonals.
+			// this is not necessarily a bug but it sucks so we're fixing it.
+			if (joyInfo.dwYpos < 16384)
+			{
+				m_keyPress |= KEY_UP;
+			}
+			if (joyInfo.dwYpos > 49152)
+			{
+				m_keyPress |= KEY_DOWN;
+			}
+#else
+			if (m_keyPress == KEY_NONE && joy.dwYpos < 16384)
 			{
 				m_keyPress = KEY_UP;
 			}
-			if (((m_keyPress == KEY_NONE) || (something)) && (49152 < (int)joy.dwYpos))
+			if ((m_keyPress == KEY_NONE || bAllowDiagonalDown) && joy.dwYpos > 49152)
 			{
-				m_keyPress = m_keyPress | KEY_DOWN;
+				m_keyPress |= KEY_DOWN;
 			}
-			if (((BYTE)joy.dwButtons & JOY_BUTTON1) != 0)
+#endif
+			if ((BYTE)joyInfo.dwButtons & JOY_BUTTON1)
 			{
 				m_keyPress = m_keyPress & ~(KEY_DOWN | KEY_UP) | KEY_JUMP;
 			}
-			if (((BYTE)joy.dwButtons & JOY_BUTTON2) != 0)
+			if ((BYTE)joyInfo.dwButtons & JOY_BUTTON2)
 			{
-				if (bSkateboard == FALSE)
+				if (bSkateboard)
 				{
-					keyInput = m_keyPress & ~KEY_DOWN | KEY_UP | KEY_JUMP;
+					newKeyPress = m_keyPress & ~(KEY_DOWN | KEY_UP) | KEY_JUMP;
+					
 				}
 				else
 				{
-					keyInput = m_keyPress & ~(KEY_DOWN | KEY_UP) | KEY_JUMP;
+					newKeyPress = m_keyPress & ~KEY_DOWN | KEY_UP | KEY_JUMP;
 				}
-				m_keyPress = keyInput;
+				m_keyPress = newKeyPress;
 			}
-			if (((BYTE)joy.dwButtons & JOY_BUTTON3) != 0)
+			if ((BYTE)joyInfo.dwButtons & JOY_BUTTON3)
 			{
-				if (bHelicopter == FALSE)
+				if (bHelicopter)
 				{
-					if (bSkateboard == FALSE)
+					newKeyPress = m_keyPress | KEY_DOWN;
+				}
+				else
+				{
+					if (bSkateboard)
 					{
-						keyInput = m_keyPress | KEY_DOWN | KEY_JUMP;
+						newKeyPress = m_keyPress & ~(KEY_DOWN | KEY_UP) | KEY_JUMP;
 					}
 					else
 					{
-						keyInput = m_keyPress & ~(KEY_DOWN | KEY_UP) | KEY_JUMP;
+						newKeyPress = m_keyPress | KEY_DOWN | KEY_JUMP;
 					}
 				}
-				else
-				{
-					keyInput = m_keyPress | KEY_DOWN;
-				}
-				m_keyPress = keyInput;
-				m_keyPress = keyInput & ~KEY_UP;
+				m_keyPress = newKeyPress;
+				m_keyPress = newKeyPress & ~KEY_UP; // lol
 			}
-			if (((BYTE)joy.dwButtons & JOY_BUTTON4) != 0)
+			if ((BYTE)joyInfo.dwButtons & JOY_BUTTON4)
 			{
 				m_keyPress = m_keyPress & ~(KEY_DOWN | KEY_UP) | KEY_FIRE;
 			}
-			m_pDecor->SetInput(m_keyPress);
+			m_pDecor->KeyChange(m_keyPress);
 			m_pDecor->SetJoystickEnable(TRUE);
-			return;
 		}
 	}
-	return;
 }
 
-
-// CNetwork function needs to be implemented 
-
-void CEvent::NetSetPause(BOOL bPause, BOOL bMulti)
+void CEvent::ChangePause(BOOL bPause, BOOL bMulti)
 {
-	BOOL bPause_;
-	
-	bPause_ = bPause;
-	m_pDecor->SetPause(bPause);
-	if ((m_phase == WM_PHASE_PLAY) || (m_phase == WM_PHASE_PLAYTEST))
+	char data[3];
+
+	m_pDecor->ChangePause(bPause);
+	if (m_phase == WM_PHASE_PLAY || m_phase == WM_PHASE_PLAYTEST)
 	{
-		if (bPause_ == FALSE)
-		{
-			m_pSound->RestartMusic();
-		}
-		else
-		{
+		if (bPause)
 			m_pSound->SuspendMusic();
-		}
+		else
+			m_pSound->RestartMusic();
 	}
-	if ((m_bMulti != FALSE) && (bMulti != 0))
+	if (m_bMulti && bMulti)
 	{
-		m_pNetwork->Send(&bPause, 3, DPSEND_GUARANTEED);
+		data[2] = bPause;
+		data[0] = 3;
+		data[1] = PK_PAUSE;
+		m_pNetwork->Send(&data, 3, DPSEND_GUARANTEED);
 	}
-	return;
 }
 
 void CEvent::NetSendLobby()
 {
-	NetPlayer* player;
-	UCHAR (packet)[132];
-	CNetwork* pNetwork;
+	char data[132];
 
-	*(UCHAR*)packet = m_multi;
-	pNetwork = m_pNetwork;
-	packet[0] = 132;
-	packet[1] = MESS_LOBBY;
-	player = pNetwork->m_players;
-	memcpy(packet, pNetwork, 128);
-	pNetwork->Send(packet, 132, DPSEND_GUARANTEED);
-	return;
+	*(short*)&data[2] = m_multi;
+	data[0] = 132;
+	data[1] = MESS_LOBBY;
+	memcpy(&data[4], m_pNetwork->m_players, sizeof(m_pNetwork->m_players));
+	m_pNetwork->Send(data, 132, DPSEND_GUARANTEED);
 }
 
 int	CEvent::NetSearchPlayer(DPID dpid)
 {
-	int i;
-	BYTE* pDpid;
-	
-	i = 0;
-	for (pDpid = (BYTE*)m_pNetwork->m_players[0].dpid; !pDpid[-4] == 0 || (dpid != *pDpid); pDpid += 32)
+	for (int i = 0; i < MAXNETPLAYER; i++)
 	{
-		if (i++ >= 4)
-		{
-			return -1;
-		}
+		if (m_pNetwork->m_players[i].dpid == dpid)
+			return i;
 	}
-	return i;
+	return -1;
 }
 
 void CEvent::NetStartPlay()
 {
-	BOOL host;
-	int i;
-	int* player;
-	char message[2];
+	char data[2];
 	char str[52];
-	CNetwork* pNetwork;
 
 	OutputNetDebug("CEvent::NetStartPlay");
-	host = m_pNetwork->IsHost();
 
-	if (host != FALSE)
+	if (m_pNetwork->IsHost())
 	{
-		message[0] = '\x02';
-		message[1] = '\a';
-		m_pNetwork->Send(message, 2, DPSEND_GUARANTEED);
+		data[0] = 2;
+		data[1] = MESS_START;
+		m_pNetwork->Send(data, 2, DPSEND_GUARANTEED);
 		OutputNetDebug("Sending MESS_START");
 	}
 	m_pDecor->SetTeam(0);
-	pNetwork = m_pNetwork;
 
-	i = 0;
-	player = (int*) & pNetwork->m_players[0].dpid;
-	
-	while ((((NetPlayer*)(player + -1))->bIsPresent == FALSE || (pNetwork->m_dpid != (DPID)player)))
+	int i = 0;
+	while (!(m_pNetwork->m_players[i].bIsPresent && m_pNetwork->m_players[i].dpid == m_pNetwork->m_dpid))
 	{
 		i++;
-		player = player + 8;
-		if (3 < i)
-		{
-			m_bMulti = TRUE;
-			m_bPrivate = FALSE;
-			m_pDecor->SetMulti(TRUE);
-			return;
-		}
+		if (i >= MAXNETPLAYER) goto noMatch;
 	}
-	m_pDecor->SetTeam((int)pNetwork->m_players[i].team);
-	sprintf(str, "color=%d", (int)m_pNetwork->m_players[i].team);
+	m_pDecor->SetTeam(m_pNetwork->m_players[i].team);
+	sprintf(str, "color=%d\r\n", m_pNetwork->m_players[i].team);
 	OutputNetDebug(str);
+noMatch:
+	m_bMulti = TRUE;
+	m_bPrivate = FALSE;
+	m_pDecor->SetMulti(TRUE);
 }
 
-void CEvent::NetSend(int message, USHORT data)
+void CEvent::NetSendBarePacket(int message, short data)
 {
-	UCHAR packet[4];
+	char packet[4];
 
-	packet[2] = '\0';
-	packet[3] = '\0';
+	packet[2] = 0;
+	packet[3] = 0;
 	packet[1] = message;
 	packet[0] = 4;
-	*(USHORT*)packet = data;
+	*(short*)&packet[2] = data;
 	m_pNetwork->Send(packet, 4, DPSEND_GUARANTEED);
-	return;
 }
 
 void CEvent::NetDraw()
 {
-	int player;
-
-	player = NetSearchPlayer(m_pNetwork->m_dpid);
-	m_pDecor->DrawMap(TRUE, player);
-	return;
+	m_pDecor->DrawMap(TRUE, NetSearchPlayer(m_pNetwork->m_dpid));
 }
 
 void CEvent::ChatSend()
 {
-	int v3; // edx
-	char v5[4]; // [esp+Ch] [ebp-6Ch] BYREF
-	int dpid; // [esp+10h] [ebp-68h]
-	char str[100]; // [esp+14h] [ebp-64h] BYREF
+	int playerId;
+	char data[108];
 
 	if (m_textInput[0])
 	{
-		v3 = NetSearchPlayer(m_pNetwork->m_dpid);
-		strcpy(str, "<");
-		if (v3 != -1)
+		playerId = NetSearchPlayer(m_pNetwork->m_dpid);
+		strcpy(&data[8], "<");
+		if (playerId != -1)
 		{
-			strcat(str, m_pNetwork->m_players[v3].name);
+			strcat(&data[8], m_pNetwork->m_players[playerId].name);
 		}
-		strcat(str, "> ");
-		strcat(str, m_textInput);
-		ChatPush(str);
-		v5[0] = 108;
-		v5[1] = 11;
-		dpid = m_pNetwork->m_dpid;
-		m_pNetwork->Send(v5, 108, 1);
+		strcat(&data[8], "> ");
+		strcat(&data[8], m_textInput);
+		ChatPush(&data[8]);
+		data[0] = 108;
+		data[1] = MESS_CHAT;
+		*(DPID*)&data[4] = m_pNetwork->m_dpid;
+		m_pNetwork->Send(data, 108, DPSEND_GUARANTEED);
 		m_textInput[0] = '\0';
 		m_textHiliStart = 0;
 		m_textHiliEnd = strlen(m_textInput);
@@ -2277,21 +2264,18 @@ void CEvent::ChatSend()
 
 void CEvent::ChatPush(char *str)
 {
-	int i; // eax
-	char *pText; // edx
+	int i;
 
 	for (i = 0; m_chatZone[i][0] != '\0'; i++)
 	{
 		if (i >= MAXCHAT)
 		{
 			ChatPop();
-			pText = m_text;
-			goto LABEL_5;
+			i = MAXCHAT - 1;
+			break;
 		}
 	}
-	pText = m_chatZone[i];
-LABEL_5:
-	strcpy(pText, str);
+	strcpy(m_chatZone[i], str);
 	m_pSound->PlayImage(SOUND_TRESOR, POINT( LXIMAGE / 2, LYIMAGE / 2 ), -1);
 }
 
@@ -2305,37 +2289,28 @@ void CEvent::ChatFlush()
 
 void CEvent::ChatPop()
 {
-	char (*chatZone)[5];
-	int num;
-	int result;
-	char* text;
+	int i;
 
-	num = 5;
-	chatZone = m_chatZone;
-	do
+	for (i = MAXCHAT - 1; i != 0; i--)
 	{
-		memcpy(m_chatZone[num - 1], m_chatZone[num], strlen(m_chatZone[num]));
-		--num;
-	} while (num);
-	m_text[0] = 0;
-	return;
+		memcpy(m_chatZone[i - 1], m_chatZone[i], strlen(m_chatZone[i]));
+	}
+	m_chatZone[MAXCHAT - 1][0] = '\0';
 }
 
 void CEvent::OutputNetDebug(const char* str)
 {
-	FILE* streamf;
+	FILE* file;
 
-	streamf = (FILE*)m_pDecor->GetNetDebug();
-
-	if (m_pDecor->GetNetDebug() != FALSE)
+	if (m_pDecor->GetNetDebug())
 	{
-		if (fopen("debug.txt", "ab") != (FILE*)0)
+		file = fopen("debug.txt", "ab");
+		if (file)
 		{
-			fwrite(str, 1, strlen(str), streamf);
-			streamf = (FILE*)fclose(streamf);
+			fwrite(str, 1, strlen(str), file);
+			fclose(file);
 		}
 	}
-	return;
 }
 
 void AddCheatCode(char *pDst, char *pSrc)
@@ -2400,8 +2375,6 @@ BOOL CEvent::DrawButtons()
 		m_phase != WM_PHASE_INTRO2 &&
 		m_phase != WM_PHASE_BYE)
 	{
-		m_bChangeCheat = FALSE;
-
 		text[0] = 0;
 		if (m_bBuildOfficialMissions)
 		{
@@ -2440,22 +2413,45 @@ BOOL CEvent::DrawButtons()
 
 	if (m_phase == WM_PHASE_INIT)
 	{
-#if _EGAMES
-		DrawText(m_pPixmap, POINT( 414, 446 ), (char*)"Version 1.0", FONTLITTLE);
+		pos.x = 414;
+#if _VALUE || _DEMO
+		pos.y = 437;
 #else
-		DrawText(m_pPixmap, POINT( 414, 446 ), (char*)"Version 2.2", FONTLITTLE);
+		pos.y = 446;
 #endif
+#if _EGAMES
+		DrawText(m_pPixmap, pos, (char*)"Version 1.0", FONTLITTLE);
+#else
+		DrawText(m_pPixmap, pos, (char*)"Version 2.2", FONTLITTLE);
+#endif
+#if _DEMO
+		pos.x = 414;
+		pos.y = 450;
+		DrawText(m_pPixmap, pos, (char*)"D E M O", FONTGOLD);
+#endif
+#if _VALUE
+		pos.x = 414;
+		pos.y = 450;
+		DrawText(m_pPixmap, pos), (char*)"VALUEWARE", FONTGOLD);
+#endif
+
+#undef INIT_VERSION_Y
 	}
 
 	if (m_phase == WM_PHASE_GAMER)
 	{
+#if _EGAMES && !(_DEMO || _VALUE)
+		pos.x = 510;
+		pos.y = 465;
+		DrawText(m_pPixmap, pos, (char*)"by www.epsitec.com", FONTLITTLE);
+#endif
 		LoadString(TX_CHOOSEGAMER, res, 100);
 		DrawTextLeft(m_pPixmap, POINT( LXIMAGE / 2 - GetTextWidth(res) / 2, 26 ), res, FONTGOLD);
 		for (i = 0; i < MAXGAMER; i++)
 		{
-			DrawText(m_pPixmap, POINT( 110, 69 + i * DIMBUTTONY ), m_gamerNameList[i], FONTWHITE);
+			DrawText(m_pPixmap, POINT( 110, 69 + i * DIMBUTTONY ), m_names[i], FONTWHITE);
 		}
-		SetEnable(WM_PHASE_CLEARGAMER, m_gamerExist[m_gamer]);
+		SetEnable(WM_PHASE_CLEARGAMER, m_bNamesExist[m_gamer]);
 	}
 
 	if (m_phase == WM_PHASE_CREATE)
@@ -2518,7 +2514,7 @@ BOOL CEvent::DrawButtons()
 		pos.x = (LXIMAGE - lg) / 2;
 		pos.y = 210;
 		DrawTextLeft(m_pPixmap, pos, res, 0);
-		strcpy(text, m_gamerName);
+		strcpy(text, m_name);
 		strcat(text, " ?");
 		lg = GetTextWidth(text, 0);
 		pos.x = (LXIMAGE - lg) / 2;
@@ -2589,7 +2585,7 @@ BOOL CEvent::DrawButtons()
 		SetState(WM_BUTTON14, m_pPixmap->GetTrueColorDecor());
 
 		for (i = 0; i < 6; ++i) {
-			SetState(WM_BUTTON7 + i, m_inputDeviceIndex == i);
+			SetState(WM_BUTTON7 + i, m_joyIndex == i);
 		}
 	}
 
@@ -2646,7 +2642,7 @@ BOOL CEvent::DrawButtons()
 		for (int j = 601; j < 625; j += 3)
 		{
 			int id;
-			if (m_inputDeviceIndex == 0)
+			if (m_joyIndex == 0)
 			{
 				id = j - 1;
 			}
@@ -2764,9 +2760,9 @@ BOOL CEvent::DrawButtons()
 		LoadString(TX_BUTTON_SETUP8, text, 100);
 		pos.x = 420;
 		pos.y = 162;
-		for (int i = 0; i < m_0008; i++)
+		for (int i = 0; i < m_nbJoy; i++)
 		{
-			DrawTextLeft(m_pPixmap, pos, m_inputDeviceNames[i], FONTWHITE);
+			DrawTextLeft(m_pPixmap, pos, m_joyNames[i], FONTWHITE);
 			pos.y += 40;
 		}
 	}
@@ -2777,14 +2773,14 @@ BOOL CEvent::DrawButtons()
 		DrawTextLeft(m_pPixmap, POINT((LXIMAGE - lg) / 2, 31), res, FONTGOLD);
 		LoadString(0xF0, res, 100);
 		DrawTextLeft(m_pPixmap, POINT(140, 79), res, FONTWHITE);
-		m_nbChoices = m_pNetwork->GetNbProviders();
+		m_nbFiles = m_pNetwork->GetNbProviders();
 		pos = POINT(190, 122);
-		for (i = 0; i < m_nbChoices && i < 6; i++)
+		for (i = 0; i < m_nbFiles && i < 6; i++)
 		{
-			if (m_choicePageOffset + i > m_nbChoices) break;
-			strncpy(res, m_pNetwork->GetProviderName(m_choicePageOffset + i), 100);
+			if (m_filePageOffset + i > m_nbFiles) break;
+			strncpy(res, m_pNetwork->GetProviderName(m_filePageOffset + i), 100);
 			strcpy(res + 45, "...");
-			DrawTextLeft(m_pPixmap, pos, res, m_choicePageOffset + i == m_choiceIndex ? FONTSELECTED : FONTWHITE);
+			DrawTextLeft(m_pPixmap, pos, res, m_filePageOffset + i == m_fileIndex ? FONTSELECTED : FONTWHITE);
 			pos.y += 40;
 		}
 	}
@@ -2794,14 +2790,14 @@ BOOL CEvent::DrawButtons()
 		DrawTextLeft(m_pPixmap, POINT(LXIMAGE / 2 - GetTextWidth(res) / 2, 31), res, FONTGOLD);
 		LoadString(0xF4, res, 100);
 		DrawTextLeft(m_pPixmap, POINT(120, 79), res, FONTWHITE);
-		m_nbChoices = m_pNetwork->GetNbSessions();
+		m_nbFiles = m_pNetwork->GetNbSessions();
 		pos = POINT(170, 122);
-		for (i = 0; i < m_nbChoices && i < 6; i++)
+		for (i = 0; i < m_nbFiles && i < 6; i++)
 		{
-			if (m_choicePageOffset + i > m_nbChoices) break;
-			strncpy(res, m_pNetwork->GetSessionName(m_choicePageOffset + i), 100);
+			if (m_filePageOffset + i > m_nbFiles) break;
+			strncpy(res, m_pNetwork->GetSessionName(m_filePageOffset + i), 100);
 			strcpy(res + 45, "...");
-			DrawTextLeft(m_pPixmap, pos, res, m_choicePageOffset + i == m_choiceIndex ? FONTSELECTED : FONTWHITE);
+			DrawTextLeft(m_pPixmap, pos, res, m_filePageOffset + i == m_fileIndex ? FONTSELECTED : FONTWHITE);
 			pos.y += 40;
 		}
 	}
@@ -2821,17 +2817,17 @@ BOOL CEvent::DrawButtons()
 		}
 		LoadString(0xFF, res, 100);
 		sprintf(text, res, m_multi);
-		DrawTextLeft(m_pPixmap, POINT(479 - GetTextWidth(text), 217), res, FONTWHITE);
+		DrawTextLeft(m_pPixmap, POINT(479 - GetTextWidth(text) / 2, 217), text, FONTWHITE);
 		pos = POINT(130, 110);
 		for (i = 0; i < MAXNETPLAYER; i++)
 		{
 			if (m_pNetwork->m_players[i].bIsPresent)
 			{
-				DrawTextLeft(m_pPixmap, pos, m_pNetwork->m_players[i].name, FONTLITTLE);
+				DrawTextLeft(m_pPixmap, pos, m_pNetwork->m_players[i].name, FONTWHITE);
 			}
 			pos.y += 42;
 		}
-		pos = POINT(323, 80);
+		pos = POINT(80, 323);
 		for (i = 0; i < MAXCHAT; i++)
 		{
 			if (m_chatZone[i][0] != '\0')
@@ -2857,12 +2853,12 @@ BOOL CEvent::DrawButtons()
 	
 		pos.x = 240;
 		pos.y = 122;
-		for (i = 0; i < m_nbChoices && i < 6; i++)
+		for (i = 0; i < m_nbFiles && i < 6; i++)
 		{
-			if (m_choicePageOffset + i >= m_nbChoices) break;
-			strncpy(res, m_filenameBuffer[m_choicePageOffset + i], 100);
+			if (m_filePageOffset + i >= m_nbFiles) break;
+			strncpy(res, m_filenameBuffer[m_filePageOffset + i], 100);
 			strcpy(res + 45, "...");
-			DrawText(m_pPixmap, pos, res, m_choiceIndex == m_choicePageOffset + i ? FONTSELECTED : FONTWHITE);
+			DrawText(m_pPixmap, pos, res, m_fileIndex == m_filePageOffset + i ? FONTSELECTED : FONTWHITE);
 			pos.y += 40;
 		}
 	}
@@ -2875,20 +2871,20 @@ BOOL CEvent::DrawButtons()
 
 		pos.x = 190;
 		pos.y = 107;
-		for (i = 0; i < m_nbChoices && i < 12; i++)
+		for (i = 0; i < m_nbFiles && i < 12; i++)
 		{
-			if (m_choicePageOffset + i >= m_nbChoices) break;
-			strncpy(res, m_filenameBuffer[m_choicePageOffset + i], 100);
+			if (m_filePageOffset + i >= m_nbFiles) break;
+			strncpy(res, m_filenameBuffer[m_filePageOffset + i], 100);
 			strcpy(res + 45, "...");
 			DrawText(m_pPixmap, pos, res, FONTWHITE);
 			pos.y += DIMTEXTY;
 		}
 	}
-	if (m_phase == WM_PHASE_GREAD ||
-		m_phase == WM_PHASE_GREADp ||
-		m_phase == WM_PHASE_GWRITE)
+	if (m_phase == WM_PHASE_GAMEREAD ||
+		m_phase == WM_PHASE_GAMEREADp ||
+		m_phase == WM_PHASE_GAMEWRITE)
 	{
-		if (m_phase == WM_PHASE_GWRITE)
+		if (m_phase == WM_PHASE_GAMEWRITE)
 		{
 			LoadString(TX_SAVE_CGAME, res, 100);
 		}
@@ -2900,11 +2896,11 @@ BOOL CEvent::DrawButtons()
 		LoadString(0x10F, res, 100);
 		DrawTextLeft(m_pPixmap, POINT(280, 78), res, FONTWHITE);
 		pos.y = 122;
-		for (i = 0; i < m_nbChoices && i < MAXSAVE; i++)
+		for (i = 0; i < m_nbFiles && i < MAXSAVE; i++)
 		{
 			pos.x = 296;
 			sprintf(res, "%d", i + 1);
-			DrawTextLeft(m_pPixmap, pos, res, m_choiceIndex == i ? FONTGOLD : FONTWHITE);
+			DrawTextLeft(m_pPixmap, pos, res, m_fileIndex == i ? FONTGOLD : FONTWHITE);
 
 			// manually split the string into two draw calls if it contains a newline
 			char* line2 = strchr(m_filenameBuffer[i], '\n');
@@ -2914,22 +2910,22 @@ BOOL CEvent::DrawButtons()
 				res[line2 - res] = '\0'; // janky. pls verify
 				pos.x = 330;
 				pos.y -= DIMTEXTY / 2;
-				DrawTextLeft(m_pPixmap, pos, res, m_choiceIndex == i ? FONTSELECTED : FONTWHITE);
+				DrawTextLeft(m_pPixmap, pos, res, m_fileIndex == i ? FONTSELECTED : FONTWHITE);
 				pos.y += DIMTEXTY;
-				DrawTextLeft(m_pPixmap, pos, line2 + 1, m_choiceIndex == i ? FONTSELECTED : FONTWHITE);
+				DrawTextLeft(m_pPixmap, pos, line2 + 1, m_fileIndex == i ? FONTSELECTED : FONTWHITE);
 				pos.y += DIMBUTTONY - DIMTEXTY / 2;
 			}
 			else
 			{
 				pos.x = 330;
-				DrawTextLeft(m_pPixmap, pos, res, m_choiceIndex == i ? FONTSELECTED : FONTWHITE);
+				DrawTextLeft(m_pPixmap, pos, res, m_fileIndex == i ? FONTSELECTED : FONTWHITE);
 				pos.y += DIMBUTTONY;
 			}
 		}
 
-		if (m_choiceIndex >= 0)
+		if (m_fileIndex >= 0)
 		{
-			if (m_bNamesExist[m_choiceIndex])
+			if (m_bNamesExist[m_fileIndex])
 			{
 				m_pPixmap->DrawIcon(-1, CHMAP, 0, POINT(19, 149));
 			}
@@ -2993,7 +2989,6 @@ void CEvent::PutTextInputBox(POINT pos)
 	lg = GetTextWidth(m_textInput, 0);
 	posD = pos.x - lg / 2;
 	
-
 	if (0 < m_textHiliStart)
 	{
 		memcpy(textInput, m_textInput, m_textHiliStart);
@@ -3029,32 +3024,129 @@ void CEvent::PutTextInputBox(POINT pos)
 		DrawTextLeft(m_pPixmap, pos, textInput, 0);
 	}
 	m_textCursorIndex++;
-	return;
 }
 
-/*
-BOOL CEvent::TextSomething()
+BOOL CEvent::TextInputDelete()
 {
-	int textHiliStart;
-	char pText;
+	int start;
+	char* pText;
 
-	m_textHiliStart = textHiliStart;
-
-	if (m_textHiliEnd < textHiliStart)
-	{
-		return 0;
-	}
+	start = m_textHiliStart;
+	if (start >= m_textHiliEnd) return FALSE;
 
 	do {
-		m_textInput[textHiliStart] =
-			m_textHiliEnd + textHiliStart;
-		pText = m_textInput + textHiliStart;
-		textHiliStart = textHiliStart + 1;
-	} while (pText != '\0');
+		m_textInput[start] = m_textInput[m_textHiliEnd + start - m_textHiliStart];
+		pText = m_textInput + start;
+		start++;
+	} while (*pText != 0);
+
 	m_textHiliEnd = m_textHiliStart;
-	return 1;
+	return TRUE;
 }
-*/
+
+BOOL CEvent::TreatTextInput(UINT message, WPARAM wParam, LPARAM lParam) {
+	int len, start;
+	
+	if (message == WM_CHAR)
+	{
+		TextInputDelete();
+		len = strlen(m_textInput) + 1;
+		if (len - 1 < 40 && wParam >= 0x20 && wParam <= 0xff)
+		{
+			for (int i = len; i > m_textHiliStart; --i)
+			{
+				m_textInput[i] = m_textInput[i - 1];
+			}
+			m_textInput[m_textHiliStart] = wParam;
+			m_textHiliStart++;
+			m_textHiliEnd++;
+			m_textCursorIndex = 0;
+			return TRUE;
+		}
+
+		if (message != WM_KEYDOWN) return FALSE;
+
+		if (wParam == VK_BACK && !TextInputDelete())
+		{
+			if (m_textHiliStart > 0)
+			{
+				len = strlen(m_textInput) + 1;
+				for (int i = m_textHiliStart - 1; i < len - 1; i++)
+				{
+					m_textInput[i] = m_textInput[i + 1];
+				}
+				m_textHiliStart--;
+				m_textHiliEnd--;
+				m_textCursorIndex = 0;
+				return TRUE;
+			}
+		}
+		if (wParam == VK_DELETE && !TextInputDelete() && (start = m_textHiliStart) < (len = strlen(m_textInput) + 1))
+		{
+			do
+			{
+				m_textInput[start] = m_textInput[start + 1];
+				start++;
+			} while (start < len - 1);
+
+			m_textCursorIndex = 0;
+			return TRUE;
+		}
+		else
+		{
+			switch (wParam)
+			{
+			case VK_LEFT:
+				if (m_textHiliStart < m_textHiliEnd)
+				{
+					m_textHiliEnd = m_textHiliStart;
+				}
+				if (m_textHiliStart > 0)
+				{
+					m_textCursorIndex = 0;
+					m_textHiliStart--;
+					m_textHiliEnd--;
+					return TRUE;
+				}
+				else
+				{
+					m_textCursorIndex = 0;
+					return TRUE;
+				}
+			case VK_RIGHT:
+				if (m_textHiliStart < m_textHiliEnd)
+				{
+					m_textHiliStart = m_textHiliEnd;
+				}
+				if (m_textHiliStart < len - 1)
+				{
+					m_textHiliStart++;
+					m_textHiliEnd++;
+					m_textCursorIndex = 0;
+					return TRUE;
+				}
+				else
+				{
+					m_textCursorIndex = 0;
+					return TRUE;
+				}
+			case VK_UP:
+			case VK_HOME:
+				m_textHiliStart = 0;
+				m_textHiliEnd = 0;
+				m_textCursorIndex = 0;
+				return TRUE;
+			case VK_DOWN:
+			case VK_END:
+				m_textHiliStart = len - 1;
+				m_textHiliEnd = len - 1;
+				m_textCursorIndex = 0;
+				return TRUE;
+			}
+		}
+	}
+	return FALSE;
+}
 
 POINT CEvent::GetLastMousePos()
 {
@@ -3089,13 +3181,114 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 	int		i;
 	char	c;
 	BOOL	bEnable;
+	char  data[200];
+	DWORD playerId;
 
 	pos = ConvLongToPos(lParam);
+	if (m_phase == WM_PHASE_MULTI && m_pNetwork->Receive(&data, 200, &playerId))
+	{
+		if (data[1] == MESS_JOIN)
+		{
+			if (m_pNetwork->IsHost())
+			{
+				for (i = 0; m_pNetwork->m_players[i].bIsPresent; i++)
+				{
+					if (i >= MAXNETPLAYER) goto lobbyFull;
+				}
+				m_pNetwork->m_players[i].bIsPresent = TRUE;
+				m_pNetwork->m_players[i].ready = FALSE;
+				m_pNetwork->m_players[i].dpid = *(DWORD*)&data[4];
+				m_pNetwork->m_players[i].team = i;
+				strcpy(m_pNetwork->m_players[i].name, (const char*)&data[8]);
+				NetSendLobby();
+				NetAdjustLobbyButtons();
+			}
+		lobbyFull:
+			if (m_bDrawMap) DrawMap();
+		}
+		if (data[1] == MESS_LOBBY)
+		{
+			m_multi = *(short*)&data[2];
+			memcpy(m_pNetwork->m_players, &data[4], sizeof(m_pNetwork->m_players));
+			NetAdjustLobbyButtons();
+			m_bDrawMap = m_pDecor->Read(m_gamer, m_multi + 200, FALSE);
+			if (m_bDrawMap) DrawMap();
+		}
+		if (data[1] == MESS_TEAM)
+		{
+			i = NetSearchPlayer(*(DPID*)&data[4]);
+			if (i != -1)
+			{
+				m_pNetwork->m_players[i].team = *(short*)&data[8];
+				NetAdjustLobbyButtons();
+			}
+			if (m_bDrawMap) DrawMap();
+		}
+		if (data[1] == MESS_READY)
+		{
+			i = NetSearchPlayer(*(DPID*)&data[4]);
+			if (i != -1)
+			{
+				m_pNetwork->m_players[i].ready = data[8];
+				NetAdjustLobbyButtons();
+			}
+		}
+		if (data[1] == MESS_LEAVE)
+		{
+			if (m_pNetwork->IsHost())
+			{
+				i = 0;
+				while (m_pNetwork->m_players[i].dpid != *(DWORD*)&data[4])
+				{
+					i++;
+					if (i >= MAXNETPLAYER) goto noMatch;
+				}
+				m_pNetwork->m_players[i].bIsPresent = FALSE;
+			noMatch:
+				NetAdjustLobbyButtons();
+			}
+			if (m_bDrawMap) DrawMap();
+			if (data[8])
+			{
+				m_pNetwork->Close();
+				if (NetEnumSessions())
+					ChangePhase(WM_PHASE_SESSION);
+				else
+					ChangePhase(WM_PHASE_SERVICE);
+			}
+		}
+		if (data[1] == MESS_START)
+		{
+			OutputNetDebug("Received MESS_START\r\n");
+			NetStartPlay();
+			ChangePhase(WM_PHASE_PLAY);
+		}
+		if (data[1] == MESS_CLOSE)
+		{
+			m_pNetwork->Close();
+			if (NetEnumSessions())
+				ChangePhase(WM_PHASE_SESSION);
+			else
+				ChangePhase(WM_PHASE_SERVICE);
+		}
+		if (data[1] == MESS_CHAT)
+		{
+			ChatPush(&data[8]);
+		}
+	}
 	fwKeys = wParam;
 
 	switch (message)
 	{
 	case WM_KEYDOWN:
+		if (m_phase == WM_PHASE_NAMEGAMER ||
+			  m_phase == WM_PHASE_NAMEDESIGN ||
+			  m_phase == WM_PHASE_WRITEDESIGN ||
+			  m_phase == WM_PHASE_CREATE ||
+			  m_phase == WM_PHASE_MULTI)
+		{
+			if (TreatTextInput(WM_KEYDOWN, wParam, lParam)) return TRUE;
+		}
 		if (wParam >= 'A' && wParam <= 'Z')
 		{
 			if (m_posCheat == 0)
@@ -3122,7 +3315,6 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 						bEnable = TRUE;
 						if (m_rankCheat == 0)
 						{
-							m_bBuildModify = FALSE;
 							m_pDecor->SetBuildOfficialMissions(m_bBuildOfficialMissions);
 						}
 						if (m_rankCheat == 1)
@@ -3237,6 +3429,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 				}
 			}
 		}
+		if (m_phase == WM_PHASE_BYE) PostMessage(m_hWnd, WM_CLOSE, 0, 0);
 
 		switch (wParam)
 		{
@@ -3268,14 +3461,14 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 					}
 					ChangePhase(WM_PHASE_STOP);
 					return TRUE;
-				case WM_PHASE_GREADp:
-				case WM_PHASE_GWRITE:
+				case WM_PHASE_GAMEREADp:
+				case WM_PHASE_GAMEWRITE:
 					ChangePhase(WM_PHASE_STOP);
 					return TRUE;
 				case WM_PHASE_SETUP:
 				case WM_PHASE_NAMEGAMER:
 				case WM_PHASE_CLEARGAMER:
-				case WM_PHASE_GREAD:
+				case WM_PHASE_GAMEREAD:
 				case WM_PHASE_INFO:
 				case WM_PHASE_LOSTMULTI:
 					ChangePhase(WM_PHASE_GAMER);
@@ -3296,6 +3489,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 				case WM_PHASE_MUSIC:
 				case WM_PHASE_READDESIGN:
 				case WM_PHASE_WRITEDESIGN:
+					// BUG: changing from WM_PHASE_LOST to WM_PHASE_INFO lets the player warp
 					ChangePhase(WM_PHASE_INFO);
 					return TRUE;
 				case WM_PHASE_GAMER:
@@ -3338,7 +3532,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 				ChangePhase(WM_PHASE_GAMER);
 				return TRUE;
 			case WM_PHASE_NAMEGAMER:
-				strcpy(m_gamerName, m_textInput);
+				strcpy(m_name, m_textInput);
 				ChangePhase(WM_PHASE_GAMER);
 				return TRUE;
 			case WM_PHASE_NAMEDESIGN:
@@ -3365,16 +3559,16 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 			case WM_PHASE_MULTI:
 				ChatSend();
 				return TRUE;
-			case WM_PHASE_GREAD:
-			case WM_PHASE_GREADp:
-				if (m_choiceIndex >= 0 && CurrentRead(m_choiceIndex))
+			case WM_PHASE_GAMEREAD:
+			case WM_PHASE_GAMEREADp:
+				if (m_fileIndex >= 0 && CurrentRead(m_fileIndex))
 				{
 					ChangePhase(WM_PHASE_PLAY);
 					
 				}
 				return TRUE;
-			case WM_PHASE_GWRITE:
-				if (m_choiceIndex >= 0 && CurrentWrite(m_choiceIndex))
+			case WM_PHASE_GAMEWRITE:
+				if (m_fileIndex >= 0 && CurrentWrite(m_fileIndex))
 				{
 					ChangePhase(WM_PHASE_PLAY);
 					
@@ -3390,7 +3584,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 			m_keyPress |= KEY_JUMP;
 			break;
 		case VK_PAUSE:
-			NetSetPause(!m_pDecor->GetPause(), TRUE);
+			ChangePause(!m_pDecor->GetPause(), TRUE);
 			break;
 		case VK_LEFT:
 			m_keyPress |= KEY_LEFT;
@@ -3416,27 +3610,27 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 			m_keyPress |= KEY_FIRE;
 			break;
 		case VK_F1:
-			if (this->m_phase == WM_PHASE_PLAY)
+			if (m_phase == WM_PHASE_PLAY)
 			{
 				ChangePhase(WM_PHASE_HELP);
 			}
 			break;
 		case VK_F2:
-			if (this->m_phase == WM_PHASE_PLAY)
+			if (m_phase == WM_PHASE_PLAY)
 			{
 				ChangePhase(WM_PHASE_SETUPp);
 			}
 			break;
 		case VK_F3:
-			if (this->m_phase == WM_PHASE_PLAY)
+			if (m_phase == WM_PHASE_PLAY)
 			{
-				ChangePhase(WM_PHASE_GWRITE);
+				ChangePhase(WM_PHASE_GAMEWRITE);
 			}
 			break;
 		case VK_F4:
-			if (this->m_phase != WM_PHASE_PLAY)
+			if (m_phase == WM_PHASE_PLAY)
 			{
-				ChangePhase(WM_PHASE_GREADp);
+				ChangePhase(WM_PHASE_GAMEREADp);
 			}
 			break;
 		}
@@ -3446,7 +3640,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 			return FALSE;
 		}
 
-		m_pDecor->SetInput(m_keyPress);
+		m_pDecor->KeyChange(m_keyPress);
 		DemoRecEvent();
 		return TRUE;
 
@@ -3475,12 +3669,13 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 
-		m_pDecor->SetInput(m_keyPress);
+		m_pDecor->KeyChange(m_keyPress);
+		DemoRecEvent();
 		return TRUE;
 
 	case WM_LBUTTONDOWN:
 	case WM_RBUTTONDOWN:
-		m_bMouseDown = TRUE;
+		m_bMousePress = TRUE;
 		MouseSprite(pos);
 		if (EventButtons(message, wParam, lParam)) return TRUE;
 		if (m_phase == WM_PHASE_BUILD)
@@ -3553,6 +3748,16 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 			PostMessage(m_hWnd, WM_CLOSE, 0, 0);
 		}
 		break;
+	case WM_CHAR:
+		if (m_phase == WM_PHASE_NAMEGAMER ||
+			m_phase == WM_PHASE_NAMEDESIGN ||
+			m_phase == WM_PHASE_WRITEDESIGN ||
+			m_phase == WM_PHASE_CREATE ||
+			m_phase == WM_PHASE_MULTI)
+		{
+			return TreatTextInput(WM_CHAR, wParam, lParam);
+		}
+		break;
 	case WM_PHASE_INTRO1:
 	case WM_PHASE_INTRO2:
 	case WM_PHASE_INIT:
@@ -3592,11 +3797,11 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 	case WM_PHASE_DP_CANCELCREATE:
 	case WM_PHASE_STOP:
 	case WM_PHASE_HELP:
-	case WM_PHASE_GWRITE:
-	case WM_PHASE_GREADp:
-	case WM_PHASE_GREAD:
+	case WM_PHASE_GAMEWRITE:
+	case WM_PHASE_GAMEREADp:
+	case WM_PHASE_GAMEREAD:
 	case WM_PHASE_QUITPLAY:
-	case WM_PHASE_1588:
+	case WM_PHASE_DOQUIT:
 		if (ChangePhase(message))  return TRUE;
 		break;
 	case WM_PHASE_DOPLAY:
@@ -3704,7 +3909,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR1);
-		m_pDecor->SetFieldCC38AndStuff(1, i);
+		m_pDecor->SetIconLiftAndStuff(1, i);
 		m_menuIndex = 0;
 		m_menuDecor[0] = i;
 		break;
@@ -3723,7 +3928,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR2);
-		m_pDecor->SetFieldCC38AndStuff(2, i);
+		m_pDecor->SetIconLiftAndStuff(2, i);
 		m_menuIndex = 1;
 		m_menuDecor[1] = i;
 		break;
@@ -3742,7 +3947,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR3);
-		m_pDecor->SetFieldCC38AndStuff(3, i);
+		m_pDecor->SetIconLiftAndStuff(3, i);
 		m_menuIndex = 2;
 		m_menuDecor[2] = i;
 		break;
@@ -3761,7 +3966,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR4);
-		m_pDecor->SetFieldCC38AndStuff(4, i);
+		m_pDecor->SetIconLiftAndStuff(4, i);
 		m_menuIndex = 3;
 		m_menuDecor[3] = i;
 		break;
@@ -3780,7 +3985,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR5);
-		m_pDecor->SetFieldCC38AndStuff(5, i);
+		m_pDecor->SetIconLiftAndStuff(5, i);
 		m_menuIndex = 4;
 		m_menuDecor[4] = i;
 		break;
@@ -3799,7 +4004,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR6);
-		m_pDecor->SetFieldCC38AndStuff(6, i);
+		m_pDecor->SetIconLiftAndStuff(6, i);
 		m_menuIndex = 5;
 		m_menuDecor[5] = i;
 		break;
@@ -3818,7 +4023,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR7);
-		m_pDecor->SetFieldCC38AndStuff(7, i);
+		m_pDecor->SetIconLiftAndStuff(7, i);
 		m_menuIndex = 6;
 		m_menuDecor[6] = i;
 		break;
@@ -3837,7 +4042,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR8);
-		m_pDecor->SetFieldCC38AndStuff(8, i);
+		m_pDecor->SetIconLiftAndStuff(8, i);
 		m_menuIndex = 7;
 		m_menuDecor[7] = i;
 		break;
@@ -3856,7 +4061,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR9);
-		m_pDecor->SetFieldCC38AndStuff(9, i);
+		m_pDecor->SetIconLiftAndStuff(9, i);
 		m_menuIndex = 8;
 		m_menuDecor[8] = i;
 		break;
@@ -3875,7 +4080,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 0);
 
 		i = GetMenu(WM_DECOR10);
-		m_pDecor->SetFieldCC38AndStuff(10, i);
+		m_pDecor->SetIconLiftAndStuff(10, i);
 		m_menuIndex = 9;
 		m_menuDecor[9] = i;
 		break;
@@ -3894,7 +4099,7 @@ BOOL CEvent::TreatEventBase(UINT message, WPARAM wParam, LPARAM lParam)
 		SetState(WM_DECOR11, 1);
 
 		i = GetMenu(WM_DECOR11);
-		m_pDecor->SetFieldCC38AndStuff(11, i);
+		m_pDecor->SetIconLiftAndStuff(11, i);
 		m_menuIndex = 10;
 		m_menuDecor[10] = i; 
 		break;
@@ -4133,17 +4338,9 @@ int CEvent::SearchPhase(UINT phase)
 
 int CEvent::GetWorld()
 {
-	//m_mission = mission;
 	if (m_bPrivate) return m_private;
 	if (m_bMulti)	return m_multi+200;
 	else			return m_mission;
-}
-
-int CEvent::GetPhysicalWorld()
-{
-	if ( m_bPrivate ) return m_bPrivate;
-	if ( m_bMulti   ) return m_multi+200;
-	else 			  return m_mission;
 }
 
 BOOL CEvent::IsPrivate()
@@ -4169,18 +4366,9 @@ int CEvent::GetWorldGroup()
 
 void CEvent::SetMission(int index)
 {
-	if (m_bPrivate != 0)
-	{
-		m_private = index;
-		return;
-	}
-	if (m_bMulti != 0)
-	{
-		m_multi = index;
-		return;
-	}
-	m_mission = index;
-	return;
+	if (m_bPrivate) m_private = index;
+	else if (m_bMulti) m_multi = index;
+	else m_mission = index;
 }
 
 UINT CEvent::GetPhase()
@@ -4210,13 +4398,13 @@ void CEvent::ReadAll()
 
 	bUser = FALSE;
 
-	if ((-1 < m_choiceIndex) && (*(int*)((int)(m_filenameBuffer + -1) + m_choiceIndex * 4 + 216) != 0))
+	if ((-1 < m_fileIndex) && (*(int*)((int)(m_filenameBuffer + -1) + m_fileIndex * 4 + 216) != 0))
 	{
 		mission = m_pDecor->CurrentWrite(m_gamer, 999, bUser);
 		
 		if (mission != FALSE)
 		{
-			read = m_pDecor->CurrentRead(m_gamer, m_choiceIndex, &bMission, &bPrivate);
+			read = m_pDecor->CurrentRead(m_gamer, m_fileIndex, &bMission, &bPrivate);
 			
 			if (read != FALSE)
 			{
@@ -4225,41 +4413,19 @@ void CEvent::ReadAll()
 			m_pDecor->CurrentRead(m_gamer, 999, &bMission, &bPrivate);
 		}
 	}
-	return;
 }
 
-BOOL CEvent::SaveState(int rank)
+BOOL CEvent::CurrentWrite(int rank)
 {
-	BOOL bMission;
-	BOOL bUser = FALSE;
 	char str[100];
 
-	bMission = m_pDecor->CurrentWrite(m_gamer, rank, bUser);
+	if (!m_pDecor->CurrentWrite(m_gamer, rank)) return FALSE;
 
-	if (bMission == FALSE)
-	{
-		return FALSE;
-	}
 	LoadString(TX_GAMESAVED, str, 100);
 	m_pDecor->NotifPush(str);
-	// m_field959_0x6d10 = rank;
+	m_saveIndex = rank;
 	return TRUE;
 }
-
-void CEvent::SomethingUserMissions(char* lpFilename, LPCSTR fileSomething)
-{
-	char* str;
-
-	_mkdir("\\User");
-	strcpy(lpFilename, "\\User\\");
-	strcat(lpFilename, fileSomething);
-	str = strstr(lpFilename, ".xch");
-	if (!str || str - lpFilename != strlen(lpFilename) - 4)
-		strcat(lpFilename, ".xch");
-
-}
-
-// Add SomethingHubWorld once figured out.
 
 // Very rough code, needs improvement
 
@@ -4269,13 +4435,18 @@ BOOL CEvent::ChangePhase(UINT phase)
 	char  str[MAX_PATH];
 	char  text[100];
 	char  res[100];
+	char  netData[12];
 	BOOL  bEnable;
 
 	text[0] = 0;
 
 	sprintf(str, "CEvent::ChangePhase [Begin] --- %d\r\n", phase - WM_USER);
 	OutputNetDebug(str);
-	if (phase == WM_PHASE_1588)
+#if BYE_SCREEN
+	if (phase == WM_PHASE_DOQUIT)
+#else
+	if (phase == WM_PHASE_BYE)
+#endif
 	{
 		PostMessage(m_hWnd, WM_CLOSE, 0, 0);
 		return TRUE;
@@ -4292,116 +4463,149 @@ BOOL CEvent::ChangePhase(UINT phase)
 	}
 
 	if (!m_bDemoPlay &&
-		phase != WM_PHASE_PLAY ||
-		m_phase != WM_PHASE_PLAY ||
-		phase != WM_PHASE_STOP ||
-		phase != WM_PHASE_SETUP ||
-		phase != WM_PHASE_HELP ||
-		phase != WM_PHASE_GREAD ||
-		phase != WM_PHASE_GREADp ||
-		phase != WM_PHASE_GWRITE)
+		(phase != WM_PHASE_PLAY || m_phase == WM_PHASE_PLAY) &&
+		phase != WM_PHASE_STOP &&
+		phase != WM_PHASE_SETUP &&
+		phase != WM_PHASE_HELP &&
+		phase != WM_PHASE_GAMEREAD &&
+		phase != WM_PHASE_GAMEREADp &&
+		phase != WM_PHASE_GAMEWRITE)
 	{
 		m_pSound->StopMusic();
 	}
 
 	m_textToolTips[0] = 0;
 	m_posToolTips.x = -1;
-	m_pDecor->SetPause(FALSE);
+	m_pDecor->ChangePause(FALSE);
 	m_bHili = FALSE;
-	m_bCtrlDown = FALSE;
-	m_bMouseDown = FALSE;
+	m_introTime = 0;
+	//m_bMousePress = FALSE;
 	m_bInfoHelp = FALSE;
 
+	if (m_bMulti &&
+		phase != WM_PHASE_PLAY &&
+		phase != WM_PHASE_QUITPLAY &&
+		phase != WM_PHASE_STOP &&
+		phase != WM_PHASE_SETUPp &&
+		phase != WM_PHASE_HELP &&
+		phase != WM_PHASE_GAMEREAD &&
+		phase != WM_PHASE_GAMEREADp &&
+		phase != WM_PHASE_GAMEWRITE)
+	{
+		m_pNetwork->Close();
+		m_bMulti = FALSE;
+		m_pDecor->SetMulti(FALSE);
+	}
 
 	if (phase == WM_PHASE_INIT)
 	{
 		m_demoTime = 0;
 	}
-	if (phase == WM_PHASE_PLAY)
+	switch (phase)
 	{
-		if (!m_bDemoPlay && GetWorld() > 299 && GetWorld() < 320)
+	case WM_PHASE_PLAY:
+		if (!m_bDemoPlay && GetWorld() >= 300 && GetWorld() < 320)
 		{
 			DemoRecStart();
 		}
-	}
-	else
-	{
+		break;
+	case WM_PHASE_QUITPLAY:
+		if (m_bPrivate)
+		{
+			if (!m_bMulti) return ChangePhase(WM_PHASE_INFO);
+		}
+		else if (m_bMulti)
+		{
+			NetSendBarePacket(PK_ABANDON, 0);
+			m_pNetwork->Close();
+			m_bMulti = FALSE;
+			m_pDecor->SetMulti(FALSE);
+			return ChangePhase(WM_PHASE_GAMER);
+		}
+		else
+		{
+			if (m_mission == 1)
+				return ChangePhase(WM_PHASE_GAMER);
+			else if (m_mission == 99 || m_mission % 10 == 0)
+				SetMission(1);
+			else
+				SetMission(10 * (m_mission / 10));
+			m_phase = WM_PHASE_PLAY;
+			return ChangePhase(WM_PHASE_PLAY);
+		}
+		break;
+	case WM_PHASE_DP_DOSERVICE:
+		if (NetCreate(m_fileIndex))
+		{
+			m_pNetwork->FreeProviderList();
+			if (NetEnumSessions())
+				return ChangePhase(WM_PHASE_SESSION);
+		}
+		else
+		{
+			m_pNetwork->FreeProviderList();
+			return ChangePhase(WM_PHASE_SERVICE);
+		}
+	case WM_PHASE_DP_CANCELSERVICE:
+		m_pNetwork->FreeProviderList();
+		return ChangePhase(WM_PHASE_GAMER);
+	case WM_PHASE_DP_JOIN:
+		if (m_pNetwork->JoinSession(m_fileIndex, m_name))
+		{
+			m_pNetwork->FreeSessionList();
+			return ChangePhase(WM_PHASE_MULTI);
+		}
+		else
+		{
+			m_pNetwork->FreeSessionList();
+			if (NetEnumSessions()) return ChangePhase(WM_PHASE_SESSION);
+			return ChangePhase(WM_PHASE_SERVICE);
+		}
+	case WM_PHASE_DP_CREATELOBBY:
+		return ChangePhase(WM_PHASE_CREATE);
+	case WM_PHASE_DP_REFRESH:
+		m_pNetwork->FreeSessionList();
+		if (NetEnumSessions())
+			return ChangePhase(WM_PHASE_SESSION);
+		else
+			return ChangePhase(WM_PHASE_SERVICE);
+	case WM_PHASE_DP_CANCELSESSION:
+		m_pNetwork->FreeSessionList();
+		return ChangePhase(WM_PHASE_SERVICE);
+	case WM_PHASE_DP_DOCREATE:
+		if (m_textInput[0] == '\0') return FALSE;
+		m_pNetwork->FreeSessionList();
+		if (m_pNetwork->CreateSession(m_textInput, m_name))
+			return ChangePhase(WM_PHASE_MULTI);
+		else if (NetEnumSessions())
+			return ChangePhase(WM_PHASE_SESSION);
+		else
+			return ChangePhase(WM_PHASE_SERVICE);
+	case WM_PHASE_DP_CANCELCREATE:
+		if (NetEnumSessions())
+			return ChangePhase(WM_PHASE_SESSION);
+		else
+			return ChangePhase(WM_PHASE_SERVICE);
+	case WM_PHASE_DP_STARTMULTI:
+		NetStartPlay();
+		return ChangePhase(WM_PHASE_PLAY);
+	case WM_PHASE_DP_CANCELMULTI:
+		netData[0] = 12;
+		netData[1] = MESS_LOBBY;
+		*(DPID*)&netData[4] = m_pNetwork->m_dpid;
+		*(DPID*)&netData[8] = m_pNetwork->IsHost();
+		m_pNetwork->Send(netData, 12, DPSEND_GUARANTEED);
+		m_pNetwork->Close();
+		if (NetEnumSessions()) return ChangePhase(WM_PHASE_SESSION);
+		return ChangePhase(WM_PHASE_SERVICE);
+	default:
 		DemoRecStop();
-	}
-
-	if (phase == WM_PHASE_QUITPLAY)
-	{
-		if (!m_bPrivate)
-		{
-			if (!m_bMulti)
-			{
-				mission = m_mission;
-				if (mission != 1)
-				{
-					if (mission == 99 || mission % 10 == 0)
-					{
-						mission = 1;
-					}
-					else
-					{
-						mission = (mission / 10) * 10;
-					}
-					SetMission(mission);
-					m_phase = WM_PHASE_PLAY;
-
-					return ChangePhase(WM_PHASE_PLAY);
-				}
-			}
-		}
-		else if (!m_bMulti)
-		{
-			return ChangePhase(WM_PHASE_INFO);
-		}
-	}
-	if (phase == WM_PHASE_DP_DOSERVICE)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_CANCELSERVICE)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_JOIN)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_CREATELOBBY)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_REFRESH)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_CANCELSESSION)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_DOCREATE)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_CANCELCREATE)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_STARTMULTI)
-	{
-		// ...
-	}
-	if (phase == WM_PHASE_DP_CANCELMULTI)
-	{
-		// ...
+		break;
 	}
 
 	if (SearchPhase(phase) < 0)
 	{
-		return 0;
+		return FALSE;
 	}
 	m_pPixmap->MouseInvalidate();
 	HideMouse(FALSE);
@@ -4414,7 +4618,10 @@ BOOL CEvent::ChangePhase(UINT phase)
 	}
 
 	int oldPhase = m_phase;
-	if ((oldPhase == WM_PHASE_BUILD && phase == WM_PHASE_INFO) || oldPhase == WM_PHASE_REGION || oldPhase == WM_PHASE_NAMEDESIGN || oldPhase == WM_PHASE_MUSIC)
+	if ((oldPhase == WM_PHASE_BUILD && phase == WM_PHASE_INFO) ||
+		oldPhase == WM_PHASE_REGION ||
+		oldPhase == WM_PHASE_NAMEDESIGN ||
+		oldPhase == WM_PHASE_MUSIC)
 	{
 		m_pDecor->Write(m_gamer, GetWorld(), !m_bBuildOfficialMissions);
 	}
@@ -4451,9 +4658,9 @@ BOOL CEvent::ChangePhase(UINT phase)
 	if (m_phase == WM_PHASE_PLAY && !m_bPrivate &&
 		oldPhase != WM_PHASE_SETUPp &&
 		oldPhase != WM_PHASE_HELP &&
-		oldPhase != WM_PHASE_GREAD &&
-		oldPhase != WM_PHASE_GREADp &&
-		oldPhase != WM_PHASE_GWRITE &&
+		oldPhase != WM_PHASE_GAMEREAD &&
+		oldPhase != WM_PHASE_GAMEREADp &&
+		oldPhase != WM_PHASE_GAMEWRITE &&
 		oldPhase != WM_PHASE_STOP)
 	{
 		sprintf(str, "CEvent::ChangePhase [Read] %d, %d\r\n", m_gamer, GetWorld());
@@ -4467,15 +4674,6 @@ BOOL CEvent::ChangePhase(UINT phase)
 			return ChangePhase(WM_PHASE_INSERT);
 		}
 		m_pDecor->DrawMap(TRUE, -1);
-	}
-
-	if (m_phase != WM_PHASE_PLAY || m_bPrivate)
-	{
-		m_bDrawMap = m_pDecor->Read(m_gamer, GetWorld(), !m_bBuildOfficialMissions);
-		if (m_bDrawMap)
-		{
-			m_pDecor->DrawMap(TRUE, -1);
-		}
 	}
 
 	if (m_phase == WM_PHASE_INFO && m_bPrivate)
@@ -4492,9 +4690,9 @@ BOOL CEvent::ChangePhase(UINT phase)
 	if ((m_phase == WM_PHASE_PLAY || m_phase == WM_PHASE_PLAYTEST) &&
 		oldPhase != WM_PHASE_SETUPp &&
 		oldPhase != WM_PHASE_HELP &&
-		oldPhase != WM_PHASE_GREAD &&
-		oldPhase != WM_PHASE_GREADp &&
-		oldPhase != WM_PHASE_GWRITE &&
+		oldPhase != WM_PHASE_GAMEREAD &&
+		oldPhase != WM_PHASE_GAMEREADp &&
+		oldPhase != WM_PHASE_GAMEWRITE &&
 		oldPhase != WM_PHASE_STOP)
 	{
 		m_pDecor->AdaptDoors(m_bPrivate, GetWorld());
@@ -4523,9 +4721,9 @@ BOOL CEvent::ChangePhase(UINT phase)
 	if (m_phase == WM_PHASE_PLAY &&
 		oldPhase != WM_PHASE_SETUPp &&
 		oldPhase != WM_PHASE_HELP &&
-		oldPhase != WM_PHASE_GREAD &&
-		oldPhase != WM_PHASE_GREADp &&
-		oldPhase != WM_PHASE_GWRITE &&
+		oldPhase != WM_PHASE_GAMEREAD &&
+		oldPhase != WM_PHASE_GAMEREADp &&
+		oldPhase != WM_PHASE_GAMEWRITE &&
 		oldPhase != WM_PHASE_STOP)
 	{
 		if (m_bPrivate || m_bMulti)
@@ -4545,7 +4743,7 @@ BOOL CEvent::ChangePhase(UINT phase)
 	}
 
 	CreateButtons();
-	m_96B4 = 0;
+	m_96b4 = 0;
 	m_menu.Delete();
 	if (m_phase == WM_PHASE_BUILD)
 	{
@@ -4562,7 +4760,7 @@ BOOL CEvent::ChangePhase(UINT phase)
 		SetMenu(WM_DECOR9, m_menuDecor[8]);
 		SetMenu(WM_DECOR10, m_menuDecor[9]);
 		SetMenu(WM_DECOR11, m_menuDecor[10]);
-		m_pDecor->SetFieldCC38AndStuff(m_menuIndex + 1, GetMenu(m_menuIndex + WM_DECOR1));
+		m_pDecor->SetIconLiftAndStuff(m_menuIndex + 1, GetMenu(m_menuIndex + WM_DECOR1));
 	}
 	if (m_phase == WM_PHASE_PLAY || m_phase == WM_PHASE_PLAYTEST || m_phase == WM_PHASE_BUILD)
 	{
@@ -4571,6 +4769,16 @@ BOOL CEvent::ChangePhase(UINT phase)
 	}
 	if (m_phase == WM_PHASE_INFO)
 	{
+#if _DEMO || _VALUE
+		SetDemo(WM_PHASE_REGION, TRUE);
+		SetDemo(WM_PHASE_NAMEDESIGN, TRUE);
+		SetDemo(WM_PHASE_MUSIC, TRUE);
+		SetDemo(WM_PREV, TRUE);
+		SetDemo(WM_NEXT, TRUE);
+		SetHide(WM_PHASE_BUILD, FALSE);
+		SetDemo(WM_PHASE_WRITEDESIGN, TRUE);
+		SetDemo(WM_PHASE_READDESIGN, TRUE);
+#else
 		bEnable = TRUE;
 		int world = 1;
 		if (GetWorld() == 0)
@@ -4590,23 +4798,33 @@ BOOL CEvent::ChangePhase(UINT phase)
 		SetHide(WM_PHASE_BUILD, FALSE);
 		SetEnable(WM_PHASE_WRITEDESIGN, m_bDrawMap);
 		SetEnable(WM_PHASE_READDESIGN, !m_bDrawMap);
+#endif
 		SetEnable(WM_PHASE_CLEARDESIGN, m_bDrawMap);
 		SetEnable(WM_PHASE_PLAYMOVIE, m_bDrawMap);
 	}
 	if (m_phase == WM_PHASE_GAMER)
 	{
+#if _DEMO || _VALUE
+		SetDemo(WM_BUTTON2, TRUE);
+		SetDemo(WM_BUTTON3, TRUE);
+		SetDemo(WM_BUTTON4, TRUE);
+		SetDemo(WM_BUTTON5, TRUE);
+		SetDemo(WM_BUTTON6, TRUE);
+		SetDemo(WM_BUTTON7, TRUE);
+		SetDemo(WM_BUTTON8, TRUE);
+		SetDemo(WM_PHASE_GAMEREAD, TRUE);
+#endif
 		WriteInfo(m_gamer);
 		BYTE door[200];
 		int i, j;
 		for (i = 0; i < 8; i++)
 		{
-			m_gamerNameList;
 			if (ReadInfo(i + 1))
 			{
 				m_bNamesExist[i] = TRUE;
-				strcpy(m_gamerNameList[i], m_gamerName);
+				strcpy(m_names[i], m_name);
 			
-				m_pDecor->InitializeDoors(door);
+				m_pDecor->GetDoors(door);
 				int num = 0;
 				for (j = 0; j < 200; j++)
 				{
@@ -4619,19 +4837,19 @@ BOOL CEvent::ChangePhase(UINT phase)
 				{
 					LoadString(TX_NUMDOOROPEN, res, 100);
 					sprintf(text, res, num);
-					strcat(m_gamerNameList[i], text);
+					strcat(m_names[i], text);
 				}
 				if (1 < num)
 				{
 					LoadString(TX_NUMDOORSOPEN, res, 100);
 					sprintf(text, res, num);
-					strcat(m_gamerNameList[i], text);
+					strcat(m_names[i], text);
 				}
 			}
 			else
 			{
 				m_bNamesExist[i] = FALSE;
-				LoadString(TX_PLAYERFREE, m_gamerNameList[i], 100);
+				LoadString(TX_PLAYERFREE, m_names[i], 100);
 			}
 			SetState(WM_BUTTON1 + i, m_gamer - 1 == i ? 1 : 0);
 		}
@@ -4639,7 +4857,7 @@ BOOL CEvent::ChangePhase(UINT phase)
 	}
 	if (m_phase == WM_PHASE_NAMEGAMER)
 	{
-		strcpy(m_textInput, m_gamerName);
+		strcpy(m_textInput, m_name);
 		m_textHiliStart = 0;
 		m_textCursorIndex = 0;
 		m_textHiliEnd = strlen(m_textInput);
@@ -4702,45 +4920,45 @@ BOOL CEvent::ChangePhase(UINT phase)
 	if (m_phase == WM_PHASE_SERVICE)
 	{
 		m_pNetwork->EnumProviders();
-		m_nbChoices = m_pNetwork->GetNbProviders();
-		m_choicePageOffset = 0;
-		m_choiceIndex = 0;
+		m_nbFiles = m_pNetwork->GetNbProviders();
+		m_filePageOffset = 0;
+		m_fileIndex = 0;
 		SetHide(WM_BUTTON10, TRUE);
-		SetHide(WM_BUTTON11, m_choicePageOffset + 6 >= (m_nbChoices + 5) / 6 * 6);
+		SetHide(WM_BUTTON11, m_filePageOffset + 6 >= (m_nbFiles + 5) / 6 * 6);
 		for (i = 0; i < 6; ++i)
 		{
-			if (m_choicePageOffset + i >= m_nbChoices)
+			if (m_filePageOffset + i >= m_nbFiles)
 			{
 				SetHide(WM_BUTTON1 + i, TRUE);
 			}
 			else
 			{
 				SetHide(WM_BUTTON1 + i, FALSE);
-				SetState(WM_BUTTON1 + i, m_choicePageOffset + i == m_choiceIndex);
+				SetState(WM_BUTTON1 + i, m_filePageOffset + i == m_fileIndex);
 			}
 		}
-		SetEnable(WM_PHASE_DP_DOSERVICE, m_nbChoices != 0);
+		SetEnable(WM_PHASE_DP_DOSERVICE, m_nbFiles != 0);
 	}
 	if (m_phase == WM_PHASE_SESSION)
 	{
-		m_nbChoices = m_pNetwork->GetNbSessions();
-		m_choicePageOffset = 0;
-		m_choiceIndex = 0;
+		m_nbFiles = m_pNetwork->GetNbSessions();
+		m_filePageOffset = 0;
+		m_fileIndex = 0;
 		SetHide(WM_BUTTON10, 1);
-		SetHide(WM_BUTTON11, m_choicePageOffset + 6 >= (m_nbChoices + 5) / 6 * 6);
+		SetHide(WM_BUTTON11, m_filePageOffset + 6 >= (m_nbFiles + 5) / 6 * 6);
 		for (i = 0; i < 6; ++i)
 		{
-			if (m_choicePageOffset + i >= m_nbChoices)
+			if (m_filePageOffset + i >= m_nbFiles)
 			{
 				SetHide(WM_BUTTON1 + i, TRUE);
 			}
 			else
 			{
 				SetHide(WM_BUTTON1, FALSE);
-				SetState(WM_BUTTON1 + i, m_choicePageOffset + i == m_choiceIndex);
+				SetState(WM_BUTTON1 + i, m_filePageOffset + i == m_fileIndex);
 			}
 		}
-		SetEnable(WM_PHASE_DP_JOIN, m_nbChoices != 0);
+		SetEnable(WM_PHASE_DP_JOIN, m_nbFiles != 0);
 	}
 	if (m_phase == WM_PHASE_MULTI)
 	{
@@ -4755,16 +4973,16 @@ BOOL CEvent::ChangePhase(UINT phase)
 			m_pNetwork->m_players[0].ready = FALSE;
 			m_pNetwork->m_players[0].dpid = m_pNetwork->m_dpid;
 			m_pNetwork->m_players[0].team = 0;
-			strncpy(m_pNetwork->m_players[0].name, m_gamerName, 20);
+			strncpy(m_pNetwork->m_players[0].name, m_name, 20);
 			m_pNetwork->m_players[0].name[19] = '\0';
 		}
 		else
 		{
 			char data[28];
 			data[0] = 28;
-			data[1] = MESS_2;
-			*&data[4] = m_pNetwork->m_dpid;
-			strncpy(data + 8, m_gamerName, 20);
+			data[1] = MESS_JOIN;
+			*&data[4] = m_pNetwork->m_dpid; // what
+			strncpy(data + 8, m_name, 20);
 			m_pNetwork->Send(data, 28, 1);
 		}
 		if (m_bDrawMap)
@@ -4785,10 +5003,17 @@ BOOL CEvent::ChangePhase(UINT phase)
 		m_textCursorIndex = 0;
 		m_textHiliEnd = strlen(m_textInput);
 	}
-	if (m_phase == WM_PHASE_STOP && m_bMulti)
+	if (m_phase == WM_PHASE_STOP)
 	{
-		SetEnable(WM_PHASE_GWRITE, 0);
-		SetEnable(WM_PHASE_GREADp, 0);
+#if _DEMO || _VALUE
+		SetDemo(WM_PHASE_GAMEWRITE, TRUE);
+		SetDemo(WM_PHASE_GAMEREADp, TRUE);
+#endif
+		if (m_bMulti)
+		{
+			SetEnable(WM_PHASE_GAMEWRITE, FALSE);
+			SetEnable(WM_PHASE_GAMEREADp, FALSE);
+		}
 	}
 	if (m_phase == WM_PHASE_WRITEDESIGN || m_phase == WM_PHASE_READDESIGN)
 	{
@@ -4797,21 +5022,21 @@ BOOL CEvent::ChangePhase(UINT phase)
 		BOOL bDo;
 		char temp[_MAX_FNAME];
 
-		m_nbChoices = 0;
+		m_nbFiles = 0;
 		hFile = _findfirst("\\User\\*.xch", &fBuffer);
 		if (hFile != -1)
 		{
 			do
 			{
-				strcpy(m_filenameBuffer[m_nbChoices++], fBuffer.name);
+				strcpy(m_filenameBuffer[m_nbFiles++], fBuffer.name);
 			} while (_findnext(hFile, &fBuffer) == 0 &&
-				m_nbChoices < 100);
+				m_nbFiles < 100);
 		}
 		do
 		{
 			bDo = FALSE;
 
-			for (i = 0; i < m_nbChoices - 1; i++)
+			for (i = 0; i < m_nbFiles - 1; i++)
 			{
 				if (strcmp(m_filenameBuffer[i], m_filenameBuffer[i + 1]) > 0)
 				{
@@ -4823,31 +5048,31 @@ BOOL CEvent::ChangePhase(UINT phase)
 			}
 			
 		} while (bDo);
-		m_choicePageOffset = 0;
-		m_choiceIndex = 0;
+		m_filePageOffset = 0;
+		m_fileIndex = 0;
 	}
 	if (m_phase == WM_PHASE_READDESIGN)
 	{
-		SetHide(WM_BUTTON10, m_choicePageOffset == 0);
-		SetHide(WM_BUTTON11, (((m_nbChoices + 5) /6 ) * 6 <= m_choicePageOffset + 6));
+		SetHide(WM_BUTTON10, m_filePageOffset == 0);
+		SetHide(WM_BUTTON11, (((m_nbFiles + 5) / 6) * 6 <= m_filePageOffset + 6));
 		for (i = 0; i < 6; i++)
 		{
-			if (i + m_choicePageOffset < m_nbChoices)
+			if (i + m_filePageOffset < m_nbFiles)
 			{
 				SetHide(WM_BUTTON1 + i, FALSE);
-				SetState(WM_BUTTON1 + i, i + m_choicePageOffset == m_choiceIndex);
+				SetState(WM_BUTTON1 + i, i + m_filePageOffset == m_fileIndex);
 			}
 			else
 			{
 				SetHide(WM_BUTTON1 + i, TRUE);
 			}
 		}
-		SetEnable(WM_PHASE_DOREADDESIGN, m_nbChoices != 0);
+		SetEnable(WM_PHASE_DOREADDESIGN, m_nbFiles != 0);
 	}
 	if (m_phase == WM_PHASE_WRITEDESIGN)
 	{
-		SetHide(WM_BUTTON10, m_choicePageOffset == 0);
-		SetHide(WM_BUTTON11, m_choicePageOffset + 12 >= 12 * ((m_nbChoices + 11) / 12));
+		SetHide(WM_BUTTON10, m_filePageOffset == 0);
+		SetHide(WM_BUTTON11, m_filePageOffset + 12 >= 12 * ((m_nbFiles + 11) / 12));
 		strcpy(m_textInput, m_pDecor->GetMissionTitle());
 		if (!m_textInput[0])
 		{
@@ -4859,73 +5084,75 @@ BOOL CEvent::ChangePhase(UINT phase)
 		memcpy(&m_textInput[strlen(m_textInput)], ".xch", strlen(".xch") + 1);
 		m_textCursorIndex = 0;
 	}
-	if (m_phase == WM_PHASE_GWRITE || m_phase == WM_PHASE_GREADp || m_phase == WM_PHASE_GREAD)
+	if (m_phase == WM_PHASE_GAMEWRITE || m_phase == WM_PHASE_GAMEREADp || m_phase == WM_PHASE_GAMEREAD)
 	{
 		m_fileIndex = m_saveIndex;
 
-		for (i = 0; i < 6; i++)
+		for (i = 0; i < MAXSAVE; i++)
 		{
 			SetState(WM_BUTTON1 + i, i == m_fileIndex);
-			if (m_pDecor->Write(m_gamer, i, TRUE))
+			if (m_pDecor->FileExist(m_gamer, i, m_filenameBuffer[i]))
 			{
-				*m_bNamesExist = NULL;
-				LoadString(TX_MISSIONFREE, *m_filenameBuffer, 50);
-				if ((m_phase == WM_PHASE_GREAD) || (m_phase == WM_PHASE_GREADp))
-				{
-				SetEnable(WM_BUTTON1 + i, 0);
-				}
+				m_bNamesExist[i] = TRUE;
 			}
 			else
 			{
-				*m_bNamesExist = TRUE;
-
+				m_bNamesExist[i] = FALSE;
+				LoadString(TX_MISSIONFREE, m_filenameBuffer[i], 50);
+				if (m_phase == WM_PHASE_GAMEREAD || m_phase == WM_PHASE_GAMEREADp)
+				{
+					SetEnable(WM_BUTTON1 + i, FALSE);
+				}
 			}
 		}
 			ReadAll();
-			if (m_fileIndex < 0)
+			if (m_fileIndex >= 0)
 			{
-				i = 0;
+				SetEnable(WM_BUTTON20, m_bNamesExist[m_fileIndex]);
 			}
 			else
 			{
-				i = (int)m_filenameBuffer - 1 + m_fileIndex * 4 + 216;
+				SetEnable(WM_BUTTON20, FALSE);
 			}
-			SetEnable(WM_BUTTON20, i);
 	}
 	if (m_phase == WM_PHASE_SETUP || m_phase == WM_PHASE_SETUPp)
 	{
-		m_0008 = 0;
+		m_nbJoy = 0;
 		int numDevs;
-		char pBuff[400];
-		DescInfo* info;
+		JOYCAPS joyCaps;
 		numDevs = joyGetNumDevs();
-		/*
 		if (numDevs > 0)
 		{
 			for (i = 0; i < numDevs; i++)
 			{
-				memset(pBuff, 0, sizeof(404));
-				if (!joyGetDevCapsA(i, (LPJOYCAPSA)pBuff, 404))
+				ZeroMemory(&joyCaps, sizeof(JOYCAPS));
+				if (!joyGetDevCaps(i, &joyCaps, sizeof(JOYCAPS)))
 				{
-					info->reserve1[3][4 * m_0008 + 220] = i;
+					m_joyIDList[m_nbJoy] = i;
+					strcpy(m_joyNames[m_nbJoy], joyCaps.szPname);
+					m_nbJoy++;
+					if (m_nbJoy >= 5) break;
 				}
 			}
 		}
-		*/
+		for (i = 0; i < 5; ++i)
+		{
+			SetHide(WM_BUTTON8 + i, i >= m_nbJoy);
+		}
 	}
 	if ((m_phase == WM_PHASE_PLAY || m_phase == WM_PHASE_PLAYTEST || m_phase == WM_PHASE_MUSIC) && !m_bDemoPlay)
 	{
-		if (!m_pSound->IsPlayingMusic())
+		if (m_pSound->IsPlayingMusic())
+		{
+			m_pSound->AdaptVolumeMusic();
+		}
+		else
 		{
 			int music = m_pDecor->GetMusic();
 			if (music > 0)
 			{
 				m_pSound->PlayMusic(m_hWnd, music);
 			}
-		}
-		else
-		{
-			m_pSound->AdaptVolumeMusic();
 		}
 	}
 	if (m_phase == WM_PHASE_PLAYMOVIE)
@@ -4950,7 +5177,7 @@ BOOL CEvent::ChangePhase(UINT phase)
 	{
 		sprintf(m_movieToStart, "movie\\win%.3d.avi", GetWorld());
 		AddCDPath(m_movieToStart);
-		m_phaseAfterMovie = WM_PHASE_LOSTMULTI; // ?
+		m_phaseAfterMovie = WM_PHASE_WINMULTI;
 	}
 	WaitMouse(FALSE);
 	if (m_phase == WM_PHASE_PLAY || m_phase == WM_PHASE_PLAYTEST)
@@ -4963,8 +5190,6 @@ BOOL CEvent::ChangePhase(UINT phase)
 	return TRUE;
 
 }
-
-// Implement LoadLevel
 
 void CEvent::MovieToStart()
 {
@@ -4989,22 +5214,20 @@ void CEvent::MouseRelease()
 {
 	m_bMouseRelease = TRUE;
 	ShowCursor(TRUE);
-	return;
 }
 
 void CEvent::MouseCapture()
 {
 	m_bMouseRelease = FALSE;
 	ShowCursor(FALSE);
-	return;
 }
 
-BOOL CEvent::NetCreate(int session)
+BOOL CEvent::NetCreate(int provider)
 {
 	BOOL created;
 
 	MouseRelease();
-	created = m_pNetwork->CreateProvider(session);
+	created = m_pNetwork->CreateProvider(provider);
 	MouseCapture();
 	return created;
 }
@@ -5017,6 +5240,11 @@ BOOL CEvent::NetEnumSessions()
 	enumSess = m_pNetwork->EnumProviders();
 	MouseCapture();
 	return enumSess;
+}
+
+void CEvent::DrawMap()
+{
+	m_pDecor->DrawMap(TRUE, NetSearchPlayer(m_pNetwork->m_dpid));
 }
 
 BOOL CEvent::BuildDown(POINT pos, int fwKeys, BOOL bMix)
@@ -5185,9 +5413,23 @@ BOOL CEvent::IsMouseRelease()
 	return m_bMouseRelease;
 }
 
+void CEvent::AddUserExportPath(char* dst, char* pFileName)
+{
+	char* suffix;
+
+	mkdir("\User");
+	strcpy(dst, "\\User\\");
+	strcpy(dst, pFileName);
+	suffix = strstr(dst, ".xch");
+	if (!suffix || suffix - dst != strlen(dst) - 4)
+	{
+		strcat(dst, ".xch");
+	}
+}
+
 void CEvent::SetNbVies(int lives)
 {
-	m_lives = lives;
+	m_nbVies = lives;
 }
 
 void CEvent::SetSpeed(int speed)
@@ -5200,28 +5442,6 @@ void CEvent::SetSpeed(int speed)
 int CEvent::GetSpeed()
 {
 	return m_speed;
-}
-
-BOOL CEvent::GetPause()
-{
-	return m_bPause;
-}
-
-int CEvent::MissionBack()
-{
-	int num = m_mission;
-
-	if (num % 10 == 0 ||
-		num == 99)
-	{
-		m_mission = 1;
-		return num / 10;
-	}
-	else
-	{
-		m_mission = num / 10 * 10;
-		return (num < 0);
-	}
 }
 
 void CEvent::DemoRecStart()
@@ -5249,15 +5469,13 @@ void CEvent::DemoRecStop()
 
 	if ( m_pDemoBuffer != NULL )
 	{
-		DeleteFileA("data\\demo.3d.blp");
+		DeleteFile("data\\demo.3d.blp");
 		file = fopen("data\\demo.3d.blp", "wb");
 		if ( file != NULL )
 		{
 			memset(&header, 0, sizeof(DemoHeader));
 			header.majRev 	= 1;
 			header.minRev   = 0;
-			header.bSchool  = m_bSchool;
-			header.bPrivate = m_bPrivate;
 			fwrite(&header, sizeof(DemoHeader), 1, file);
 			fwrite(m_pDemoBuffer, sizeof(DemoEvent), m_demoIndex, file);
 			fclose(file);
@@ -5275,14 +5493,13 @@ BOOL CEvent::DemoPlayStart()
 	char		filename[MAX_PATH];
 	FILE* file = NULL;
 	DemoHeader	header;
-	int			nb, world, time, total, mission;
+	int			nb, world, time, total, mission, music;
 
 	m_pDemoBuffer = (DemoEvent*)malloc(MAXDEMO * sizeof(DemoEvent));
 	if (m_pDemoBuffer == NULL)  return FALSE;
 	memset(m_pDemoBuffer, 0, MAXDEMO * sizeof(DemoEvent));
 
-	sprintf(filename, "data\\demo%.3d.blp", m_demoNumber);
-	AddCDPath(filename);  // ajoute l'accï¿½s au CD-Rom
+	sprintf(filename, "data\\demo%.3d.blp", m_demoNumber + 300);
 	file = fopen(filename, "rb");
 	if (file == NULL)
 	{
@@ -5296,29 +5513,34 @@ BOOL CEvent::DemoPlayStart()
 		DemoPlayStop();
 		return FALSE;
 	}
-	m_bSchool = header.bSchool;
-	m_bPrivate = header.bPrivate;
-	//m_pDecor->SetSkill(header.skill);
 
 	m_demoEnd = fread(m_pDemoBuffer, sizeof(DemoEvent), MAXDEMO, file);
 	fclose(file);
 
-	m_demoTime = 0;
-	m_demoIndex = 0;
-	m_bDemoPlay = TRUE;
-	m_bDemoRec = FALSE;
+	mission = m_demoNumber + 300;
+	m_bPrivate = TRUE;
+	m_private = mission;
 
-	/*
-	if (!m_pDecor->CurrentRead(m_gamer, mission, FALSE))
+	if (!m_pDecor->Read(m_gamer, mission, FALSE))
 	{
 		DemoPlayStop();
 		return FALSE;
 	}
+	if (!m_bDemoPlay)
+	{
+		music = m_pDecor->GetMusic();
+		if (music > 0) m_pSound->PlayMusic(m_hWnd, music);
+	}
+	m_demoTime = 0;
+	m_demoIndex = 0;
+	m_bDemoPlay = TRUE;
+	m_bDemoRec = FALSE;
+	m_keyPress = KEY_NONE;
+	m_pDecor->KeyChange(KEY_NONE);
 	ChangePhase(WM_PHASE_PLAY);
 	InitRandom();
 	m_pDecor->SetTime(0);
 	m_speed = 1;
-	*/
 	return TRUE;
 }
 
@@ -5332,8 +5554,8 @@ void CEvent::DemoPlayStop()
 	m_bDemoPlay = FALSE;
 	m_bDemoRec = FALSE;
 	m_demoTime = 0;
-	m_keyPress = 0;
-	m_pDecor->SetInput(0);
+	m_keyPress = KEY_NONE;
+	m_pDecor->KeyChange(KEY_NONE);
 	m_private = 1;
 	ChangePhase(WM_PHASE_INIT);
 }
@@ -5341,21 +5563,18 @@ void CEvent::DemoPlayStop()
 void CEvent::DemoStep()
 {
 	int			time;
-	UINT		message;
-	WPARAM		wParam;
-	LPARAM		lParam;
-	POINT		pos;
+	int		input;
 
 	if (m_phase == WM_PHASE_INIT)
 	{
-		if (m_demoTime > DEF_TIME_DEMO)  // ~30 secondes ï¿½coulï¿½es ?
+		if (m_demoTime > DEF_TIME_DEMO)  // ~30 secondes écoulées ?
 		{
 			m_demoNumber = 0;
-			DemoPlayStart();  // dï¿½marre une dï¿½mo automatique
+			DemoPlayStart();  // démarre une démo automatique
 		}
 	}
 
-	if (m_bDemoPlay &&  // dï¿½mo en lecture ?
+	if (m_bDemoPlay &&  // démo en lecture ?
 		m_pDemoBuffer != NULL)
 	{
 		while (TRUE)
@@ -5363,28 +5582,18 @@ void CEvent::DemoStep()
 			time = m_pDemoBuffer[m_demoIndex].time;
 			if (time > m_demoTime)  break;
 
-			message = m_pDemoBuffer[m_demoIndex].message;
-			wParam = m_pDemoBuffer[m_demoIndex].wParam;
-			lParam = m_pDemoBuffer[m_demoIndex].lParam;
+			input = m_pDemoBuffer[m_demoIndex].input;
+			m_keyPress = input;
 			m_demoIndex++;
-
-			if (message == WM_MOUSEMOVE &&
-				m_mouseType == MOUSETYPEWIN)
-			{
-				pos = ConvLongToPos(lParam);
-				ClientToScreen(m_hWnd, &pos);
-				SetCursorPos(pos.x, pos.y);
-			}
-
-			TreatEventBase(message, wParam, lParam);
+			m_pDecor->KeyChange(input);
 
 			if (m_demoIndex >= m_demoEnd)
 			{
-				m_demoNumber++;  // dï¿½mo suivante
-				if (!DemoPlayStart())  // dï¿½marre la dï¿½mo suivante
+				m_demoNumber++;  // démo suivante
+				if (!DemoPlayStart())  // démarre la démo suivante
 				{
-					m_demoNumber = 0;  // premiï¿½re dï¿½mo
-					DemoPlayStart();   // dï¿½marre la dï¿½mo
+					m_demoNumber = 0;  // premiére démo
+					DemoPlayStart();   // démarre la démo
 				}
 				return;
 			}
@@ -5401,7 +5610,7 @@ void CEvent::DemoRecEvent()
 		m_pDemoBuffer[m_demoIndex].time = m_demoTime;
 		m_pDemoBuffer[m_demoIndex].input = m_keyPress;
 		m_demoIndex++;
-		if (m_demoIndex > MAXDEMO)
+		if (m_demoIndex >= MAXDEMO)
 		{
 			DemoRecStop();
 		}
@@ -5417,30 +5626,29 @@ BOOL CEvent::WriteInfo(int gamer)
 	int			doors;
 	char		text[100];
 
-	if (m_playerIndex = 0) return TRUE;
+	if (m_6d30 == 0) return TRUE;
 	sprintf(filename, "data\\info%.3d.blp", gamer);
 	AddUserPath(filename);
 
 	file = fopen(filename, "wb");
 	if (file == NULL) goto error;
 
-	strcpy(text, m_gamerName);
-
 	info.majRev = 1;
 	info.minRev = 0;
-	info.prive = m_private;
+	strcpy(info.name, m_name);
 	info.mission = m_mission;
+	info.prive = m_private;
 	info.multi = m_multi;
 	info.nbVies = m_nbVies;
 	info.speed = m_speed;
-	info.bMovie = m_bMovie;
 	info.bHiliInfoButton = m_bHiliInfoButton;
+	info.bMovie = m_bMovie;
 	info.bBuildOfficialMissions = m_bBuildOfficialMissions;
 
 	info.audioVolume = m_pSound->GetAudioVolume();
 	info.midiVolume = m_pSound->GetMidiVolume();
 
-	m_pDecor->InitializeDoors(info.doors);
+	m_pDecor->GetDoors(info.doors);
 
 	nb = fwrite(&info, sizeof(DescInfo), 1, file);
 	if (nb < 1) goto error;
@@ -5460,19 +5668,17 @@ BOOL CEvent::ReadInfo(int gamer)
 	FILE*	 file = NULL;
 	DescInfo info;
 	int		 nb;
-	int		 i;
-	BYTE	 doors[200];
-	char	 buffer[100];
+	char	 str[100];
 
-	m_playerIndex = 1;
+	m_6d30 = 1;
 	m_pDecor->InitGamer();
 	m_nbVies = 3;
 	m_mission = 1;
 	m_private = 1;
 	m_multi = 1;
 
-	LoadString(TX_READINFO, buffer, 100);
-	sprintf(m_gamerName, buffer, gamer);
+	LoadString(TX_READINFO, str, 100);
+	sprintf(m_name, str, gamer);
 	sprintf(filename, "data\\info%.3d.blp", gamer);
 	AddUserPath(filename);
 
@@ -5483,13 +5689,9 @@ BOOL CEvent::ReadInfo(int gamer)
 	nb = fread(&info, sizeof(DescInfo), 1, file);
 	if (nb < 1) goto error;
 
-	i = 0;
+	if (m_name[0] != '\0')
+		strcpy(m_name, info.name);
 
-	if (m_gamerName[i] != '\0')
-		strcpy(buffer, m_gamerName);
-	
-
-	info.majRev = 1;
 	m_private = info.prive;
 	m_multi = info.multi;
 	m_nbVies = info.nbVies;
@@ -5502,7 +5704,7 @@ BOOL CEvent::ReadInfo(int gamer)
 	m_pDecor->SetBuildOfficialMissions(info.bBuildOfficialMissions);
 	m_pSound->SetAudioVolume(info.audioVolume);
 	m_pSound->SetMidiVolume(info.midiVolume);
-	m_pDecor->MemorizeDoors(doors);
+	m_pDecor->SetDoors(info.doors);
 	fclose(file);
 	return TRUE;
 
@@ -5535,6 +5737,8 @@ BOOL CEvent::PlayUp(POINT pos, int fwKeys)
 void CEvent::ChangeButtons(int message)
 {
 	int choice;
+	char netData[12];
+
 	if (m_phase == WM_PHASE_GAMER && message >= WM_BUTTON1 && message <= WM_BUTTON10)
 	{
 		m_gamer = message - WM_BUTTON0;
@@ -5546,7 +5750,7 @@ void CEvent::ChangeButtons(int message)
 	}
 	if (m_phase == WM_PHASE_NAMEGAMER && message == WM_PHASE_DONAMEGAMER)
 	{
-		strcpy(m_gamerName, m_textInput);
+		strcpy(m_name, m_textInput);
 		WriteInfo(m_gamer);
 		ChangePhase(WM_PHASE_GAMER);
 	}
@@ -5567,7 +5771,7 @@ void CEvent::ChangeButtons(int message)
 	}
 	if (m_phase == WM_PHASE_MUSIC)
 	{
-		m_pDecor->SetMusic(message - WM_BUTTON0);
+		m_pDecor->SetMusic(message - WM_BUTTON1);
 		ChangePhase(m_phase);
 	}
 	if (m_phase == WM_PHASE_REGION)
@@ -5594,25 +5798,25 @@ void CEvent::ChangeButtons(int message)
 	{
 		if (message >= WM_BUTTON1 && message <= WM_BUTTON6)
 		{
-			m_choiceIndex = message - WM_BUTTON1 + m_choicePageOffset;
+			m_fileIndex = message - WM_BUTTON1 + m_filePageOffset;
 		}
 		if (message == WM_BUTTON10)
 		{
-			m_choicePageOffset -= 6;
-			if (m_choicePageOffset < 0) m_choicePageOffset = 0;
+			m_filePageOffset -= 6;
+			if (m_filePageOffset < 0) m_filePageOffset = 0;
 		}
 		if (message == WM_BUTTON11)
 		{
-			m_choicePageOffset += 6;
+			m_filePageOffset += 6;
 		}
-		SetHide(WM_BUTTON10, m_choicePageOffset == 0);
-		SetHide(WM_BUTTON11, (m_nbChoices + 5) / 6 * 6 <= m_choicePageOffset + 6);
+		SetHide(WM_BUTTON10, m_filePageOffset == 0);
+		SetHide(WM_BUTTON11, (m_nbFiles + 5) / 6 * 6 <= m_filePageOffset + 6);
 		for (int i = 0; i < 6; i++)
 		{
-			if (m_choicePageOffset + i < m_nbChoices)
+			if (m_filePageOffset + i < m_nbFiles)
 			{
 				SetHide(WM_BUTTON1 + i, FALSE);
-				SetState(WM_BUTTON1 + i, m_choicePageOffset == m_choiceIndex);
+				SetState(WM_BUTTON1 + i, m_filePageOffset + i == m_fileIndex);
 			}
 			else
 			{
@@ -5624,25 +5828,25 @@ void CEvent::ChangeButtons(int message)
 	{
 		if (message >= WM_BUTTON1 && message <= WM_BUTTON6)
 		{
-			m_choiceIndex = message - WM_BUTTON1 + m_choicePageOffset;
+			m_fileIndex = message - WM_BUTTON1 + m_filePageOffset;
 		}
 		if (message == WM_BUTTON10)
 		{
-			m_choicePageOffset -= 6;
-			if (m_choicePageOffset < 0) m_choicePageOffset = 0;
+			m_filePageOffset -= 6;
+			if (m_filePageOffset < 0) m_filePageOffset = 0;
 		}
 		if (message == WM_BUTTON11)
 		{
-			m_choicePageOffset += 6;
+			m_filePageOffset += 6;
 		}
-		SetHide(WM_BUTTON10, m_choicePageOffset == 0);
-		SetHide(WM_BUTTON11, (m_nbChoices + 5) / 6 * 6 <= m_choicePageOffset + 6);
+		SetHide(WM_BUTTON10, m_filePageOffset == 0);
+		SetHide(WM_BUTTON11, (m_nbFiles + 5) / 6 * 6 <= m_filePageOffset + 6);
 		for (int i = 0; i < 6; i++)
 		{
-			if (m_choicePageOffset + i < m_nbChoices)
+			if (m_filePageOffset + i < m_nbFiles)
 			{
 				SetHide(WM_BUTTON1 + i, FALSE);
-				SetState(WM_BUTTON1 + i, m_choicePageOffset == m_choiceIndex);
+				SetState(WM_BUTTON1 + i, m_filePageOffset == m_fileIndex);
 			}
 			else
 			{
@@ -5654,9 +5858,10 @@ void CEvent::ChangeButtons(int message)
 	{
 		if (message >= WM_BUTTON1 && message <= WM_BUTTON4)
 		{
-			if (m_pNetwork->m_players[message - WM_BUTTON1].team >= MAXNETPLAYER)
+			int playerId = message - WM_BUTTON1;
+			if (m_pNetwork->m_players[playerId].team >= MAXTEAM)
 			{
-				m_pNetwork->m_players[message - WM_BUTTON1].team = 0;
+				m_pNetwork->m_players[playerId].team = 0;
 			}
 
 			if (m_pNetwork->IsHost())
@@ -5665,25 +5870,32 @@ void CEvent::ChangeButtons(int message)
 			}
 			else
 			{
-				//TODO
-				//m_pNetwork->Send(...
+				netData[0] = 12;
+				netData[1] = MESS_TEAM;
+				*(DPID*)&netData[4] = m_pNetwork->m_dpid;
+				*(short*)&netData[8] = m_pNetwork->m_players[playerId].team;
+				m_pNetwork->Send(netData, 12, DPSEND_GUARANTEED);
 			}
-			//DrawMap();
-			//NetAdjustLobbyButtons();
+			DrawMap();
+			NetAdjustLobbyButtons();
 		}
 		if (message >= WM_BUTTON11 && message <= WM_BUTTON14)
 		{
-			m_pNetwork->m_players[message - WM_BUTTON11].ready ^= 1; // toggle ready
+			int playerId = message - WM_BUTTON11;
+			m_pNetwork->m_players[playerId].ready = !m_pNetwork->m_players[playerId].ready;
 			if (m_pNetwork->IsHost())
 			{
 				NetSendLobby();
 			}
 			else
 			{
-				//TODO
-				//m_pNetwork->Send(...
+				netData[0] = 12;
+				netData[1] = MESS_READY;
+				*(DPID*)&netData[4] = m_pNetwork->m_dpid;
+				netData[8] = m_pNetwork->m_players[playerId].ready;
+				m_pNetwork->Send(netData, 12, DPSEND_GUARANTEED);
 			}
-			//NetAdjustLobbyButtons();
+			NetAdjustLobbyButtons();
 		}
 		if (message == WM_BUTTON20)
 		{
@@ -5697,72 +5909,91 @@ void CEvent::ChangeButtons(int message)
 		char file[256];
 		if (message >= WM_BUTTON1 && message <= WM_BUTTON6)
 		{
-			m_choiceIndex = m_choicePageOffset + message - WM_BUTTON1;
+			m_fileIndex = m_filePageOffset + message - WM_BUTTON1;
 		}
 		if (message == WM_BUTTON10)
 		{
-			choice = m_choicePageOffset;
-			m_choicePageOffset = choice - 6;
+			choice = m_filePageOffset;
+			m_filePageOffset = choice - 6;
 			if (choice - 6 < 0)
-				m_choicePageOffset = 0;
+				m_filePageOffset = 0;
 		}
 		if (message == WM_BUTTON11)
-			m_choicePageOffset += 6;
+			m_filePageOffset += 6;
 		if (message == WM_PHASE_DOREADDESIGN)
 		{
-			SomethingUserMissions(file, m_filenameBuffer[m_choiceIndex]);
+			AddUserExportPath(file, m_filenameBuffer[m_fileIndex]);
 			bBuild = !m_bBuildOfficialMissions;
 			m_pDecor->GetMissionPath(out, m_gamer, GetWorld(), bBuild);
 			CopyMission(file, out);
 			ChangePhase(WM_PHASE_INFO);
 		}
-		SetHide(WM_BUTTON10, m_choicePageOffset == 0);
-		SetHide(WM_BUTTON11, m_choicePageOffset + 6 >= 6 * (m_nbChoices + 5) / 6);
+		SetHide(WM_BUTTON10, m_filePageOffset == 0);
+		SetHide(WM_BUTTON11, m_filePageOffset + 6 >= 6 * (m_nbFiles + 5) / 6);
 		for (int k = 0; k < 6; k++)
 		{
-			if (m_choicePageOffset + k >= m_nbChoices)
+			if (m_filePageOffset + k >= m_nbFiles)
 			{
 				SetHide(k + WM_BUTTON1, 1);
 			}
 			else
 			{
 				SetHide(k + WM_BUTTON1, 0);
-				SetState(k + WM_BUTTON1, m_choicePageOffset + k == m_choiceIndex);
+				SetState(k + WM_BUTTON1, m_filePageOffset + k == m_fileIndex);
 			}
 		}
 	}
 	if (m_phase == WM_PHASE_WRITEDESIGN)
 	{
-		//TODO
+		if (message == WM_BUTTON10)
+		{
+			m_filePageOffset -= 12;
+			if (m_filePageOffset < 0) m_filePageOffset = 0;
+		}
+		if (message == WM_BUTTON11) m_filePageOffset += 12;
+		if (message == WM_PHASE_DOWRITEDESIGN)
+		{
+			char str[256];
+			char filename[256];
+			AddUserExportPath(str, m_textInput);
+			m_pDecor->GetMissionPath(filename, m_gamer, GetWorld(), !m_bBuildOfficialMissions);
+			CopyMission(filename, str);
+			ChangePhase(WM_PHASE_INFO);
+		}
+		SetHide(WM_BUTTON10, m_filePageOffset == 0);
+		SetHide(WM_BUTTON11, m_filePageOffset + 12 >= 12 * ((m_nbFiles + 11) / 12));
 	}
-	if (m_phase == WM_PHASE_GREAD || m_phase == WM_PHASE_GREADp)
+	if (m_phase == WM_PHASE_GAMEREAD || m_phase == WM_PHASE_GAMEREADp)
 	{
 		if (message >= WM_BUTTON1 && message <= WM_BUTTON6)
 		{
-			m_choiceIndex = message - WM_BUTTON1;
+			m_fileIndex = message - WM_BUTTON1;
 			ReadAll();
 			for (int n = 0; n < 6; n++)
 			{
-				SetState(n + WM_BUTTON1, n == m_choiceIndex);
+				SetState(n + WM_BUTTON1, n == m_fileIndex);
 			}
-			SetEnable(WM_BUTTON20, GetState(m_choiceIndex + WM_BUTTON1));
+			SetEnable(WM_BUTTON20, GetState(m_fileIndex + WM_BUTTON1));
 		}
-		if (message == WM_BUTTON20 && GameSave(m_choiceIndex))
+		if (message == WM_BUTTON20 && CurrentWrite(m_fileIndex))
 			ChangePhase(WM_PHASE_PLAY);
 	}
-	if (m_phase == WM_PHASE_GWRITE)
+	if (m_phase == WM_PHASE_GAMEWRITE)
 	{
 		if (message == WM_BUTTON1 && WM_BUTTON6)
 		{
-			m_choiceIndex = message - WM_BUTTON1;
+			m_fileIndex = message - WM_BUTTON1;
 			ReadAll();
 			for (int n = 0; n < 6; n++)
 			{
-				SetState((n + WM_BUTTON1), n == m_choiceIndex);
+				SetState((n + WM_BUTTON1), n == m_fileIndex);
 			}
-			SetEnable(WM_BUTTON20, GetState(m_choiceIndex + WM_BUTTON1));
+			SetEnable(WM_BUTTON20, GetState(m_fileIndex + WM_BUTTON1));
 		}
-		//if (message == WM_BUTTON20 && )
+		if (message == WM_BUTTON20 && CurrentWrite(m_fileIndex))
+		{
+			ChangePhase(WM_PHASE_PLAY);
+		}
 	}
 	if (m_phase == WM_PHASE_SETUP || m_phase == WM_PHASE_SETUPp)
 	{
@@ -5796,27 +6027,32 @@ void CEvent::ChangeButtons(int message)
 		}
 		if (message == WM_BUTTON5 && m_pPixmap->GetTrueColorBack())
 		{
-			m_pPixmap->SetTrueColorBack(0);
+			m_pPixmap->SetTrueColorBack(FALSE);
 			SetState(WM_BUTTON5, 1);
 			SetState(WM_BUTTON6, 0);
 		}
 		if (message == WM_BUTTON6 && !m_pPixmap->GetTrueColorBack())
 		{
-			m_pPixmap->SetTrueColorBack(1);
+			m_pPixmap->SetTrueColorBack(TRUE);
 			SetState(WM_BUTTON5, 0);
 			SetState(WM_BUTTON6, 1);
 		}
 		if (message == WM_BUTTON13 && m_pPixmap->GetTrueColorDecor())
 		{
-			m_pPixmap->SetTrueColorDecor(0);
+			m_pPixmap->SetTrueColorDecor(FALSE);
 			SetState(WM_BUTTON13, 1);
 			SetState(WM_BUTTON14, 0);
 		}
 		if (message == WM_BUTTON14 && !m_pPixmap->GetTrueColorDecor())
 		{
-			m_pPixmap->SetTrueColorDecor(1);
+			m_pPixmap->SetTrueColorDecor(TRUE);
 			SetState(WM_BUTTON13, 0);
 			SetState(WM_BUTTON14, 1);
+		}
+		if (message >= WM_BUTTON7 && message <= WM_BUTTON12)
+		{
+			m_joyIndex = message - WM_BUTTON7;
+			if (message > WM_BUTTON7) m_joyID = m_joyIDList[message - WM_BUTTON7];
 		}
 	}
 }
@@ -5825,7 +6061,7 @@ BOOL CEvent::ClearGamer(int gamer)
 {
 	char filename[MAX_PATH];
 
-	m_playerIndex = 0;
+	m_6d30 = 0;
 	sprintf(filename, "data\\info%.3d.blp", gamer);
 	AddUserPath(filename);
 	remove(filename);
@@ -5834,7 +6070,7 @@ BOOL CEvent::ClearGamer(int gamer)
 
 BOOL CEvent::CheckWorld1()
 {
-#if _CD
+#if REQUIRE_CD
 	FILE* file;
 	char buf[260];
 
@@ -5850,20 +6086,6 @@ BOOL CEvent::CheckWorld1()
 #else
 	return TRUE;
 #endif
-}
-
-int CEvent::GameSave(int save)
-{
-	char buffer[100];
-
-	if (m_pDecor->CurrentWrite(m_gamer, save, TRUE))
-	{
-		//LoadString()
-		m_pDecor->NotifPush(buffer);
-		m_quicksaveIndex = save;
-		return 1;
-	}
-	return m_pDecor->CurrentWrite(m_gamer, save, TRUE);
 }
 
 BOOL CEvent::CopyMission(char *srcFileName, char *dstFileName)
@@ -5882,7 +6104,7 @@ BOOL CEvent::CopyMission(char *srcFileName, char *dstFileName)
 		if (destFile)
 		{
 
-#if _LEGACY && defined(_IOERR)
+#if LEGACY_CODE && defined(_IOERR)
 			// original code relies on implementation-specific behavior.
 			// incompatible with modern toolsets.
 			do
@@ -5920,14 +6142,59 @@ die:
 	
 }
 
-void CEvent::DrawMap()
-{
-	// TODO
-}
-
 void CEvent::NetAdjustLobbyButtons()
 {
-	// TODO
+	int nbReady = 0;
+	int button = WM_BUTTON11;
+	BOOL allReady = TRUE;
+
+	for (int i = 0; i < MAXNETPLAYER; i++)
+	{
+		if (m_pNetwork->m_players[i].bIsPresent)
+		{
+			SetHide(button - 10, FALSE);
+			SetHide(button, FALSE);
+			SetEnable(button - 10, m_pNetwork->m_players[i].dpid == m_pNetwork->m_dpid && !m_pNetwork->m_players[i].ready);
+			int icon = m_pNetwork->m_players[i].team + 108;
+			SetIconMenu(button - 10, &icon, 1);
+			if (m_pNetwork->m_players[i].ready)
+			{
+				icon = 91;
+				SetIconMenu(button, &icon, 1);
+				++nbReady;
+			}
+			else
+			{
+				icon = 90;
+				SetIconMenu(button, &icon, 1);
+				allReady = FALSE;
+			}
+		}
+		else
+		{
+			SetHide(button - 10, TRUE);
+			SetHide(button, TRUE);
+		}
+		++button;
+	}
+
+	if (m_pNetwork->IsHost())
+	{
+#if _DEMO || _VALUE
+		SetDemo(WM_PREV, TRUE);
+		SetDemo(WM_NEXT, TRUE);
+#else
+		SetEnable(WM_PREV, m_multi > 1 && !(allReady && nbReady > 1));
+		SetEnable(WM_NEXT, m_multi < 12 && !(allReady && nbReady > 1));
+#endif
+		SetEnable(WM_PHASE_DP_STARTMULTI, allReady && nbReady > 1);
+	}
+	else
+	{
+		SetHide(WM_PREV, TRUE);
+		SetHide(WM_NEXT, TRUE);
+		SetHide(WM_PHASE_DP_STARTMULTI, TRUE);
+	}
 }
 
 BOOL CEvent::CurrentRead(int rank)
@@ -5940,20 +6207,7 @@ BOOL CEvent::CurrentRead(int rank)
 	{
 		m_bPrivate = bPrivate;
 		SetMission(mission);
-		m_quicksaveIndex = rank;
-		return TRUE;
-	}
-	return FALSE;
-}
-
-BOOL CEvent::CurrentWrite(int rank)
-{
-	char buf[100];
-	if (m_pDecor->CurrentWrite(m_gamer, rank))
-	{
-		LoadString(0x120u, buf, 100);
-		m_pDecor->NotifPush(buf);
-		m_quicksaveIndex = rank;
+		m_saveIndex = rank;
 		return TRUE;
 	}
 	return FALSE;
